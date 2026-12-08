@@ -12,7 +12,8 @@ def test_svgs_are_up_to_date():
     for name, draw in assets.ASSETS.items():
         # Ignore the C2PA provenance manifest the files carry; it is not part of the drawing.
         text = (ROOT / "docs/assets" / name).read_text()
-        drawn = re.sub(r' xmlns:c2pa="[^"]*"|<metadata>.*?</metadata>', "", text, flags=re.S)
+        c2pa = r' xmlns:c2pa="[^"]*"|<metadata><c2pa:manifest>.*?</c2pa:manifest></metadata>'
+        drawn = re.sub(c2pa, "", text, flags=re.S)
         assert drawn == draw(), (
             f"{name} is stale: run python scripts/make_readme_assets.py")
 

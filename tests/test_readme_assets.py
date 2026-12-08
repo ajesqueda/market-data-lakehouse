@@ -1,4 +1,5 @@
 import importlib.util
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -9,7 +10,10 @@ spec.loader.exec_module(assets)
 
 def test_svgs_are_up_to_date():
     for name, draw in assets.ASSETS.items():
-        assert (ROOT / "docs/assets" / name).read_text() == draw(), (
+        # Ignore the C2PA provenance manifest the files carry; it is not part of the drawing.
+        text = (ROOT / "docs/assets" / name).read_text()
+        drawn = re.sub(r' xmlns:c2pa="[^"]*"|<metadata>.*?</metadata>', "", text, flags=re.S)
+        assert drawn == draw(), (
             f"{name} is stale: run python scripts/make_readme_assets.py")
 
 

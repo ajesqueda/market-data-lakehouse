@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets: API keys live only in .env on the server
+.env
+.envrc
+
+# Data never goes in git: landing files, Delta tables, the DuckDB warehouse, state
+/data/
+*.duckdb
+*.duckdb.wal
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+
+# Dagster local runs
+.dagster/
+tmp*/
+
+# Personal brokerage exports (later phases): never committed
+*schwab*
+*.csv
+
+.DS_Store
+.ipynb_checkpoints/

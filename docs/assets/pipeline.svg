@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 400" width="1180" height="400" role="img" aria-label="Five free sources land as JSON, append to a bronze Delta table, merge into four silver tables, and dbt builds five gold tables in DuckDB" xmlns:c2pa="http://c2pa.org/manifest">
+<style>.node { opacity: 0; animation: in .6s ease-out forwards; } @keyframes in { to { opacity: 1; } } .flow { stroke-dasharray: 5 7; animation: dash 1.4s linear infinite; } @keyframes dash { to { stroke-dashoffset: -24; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; opacity: 1 !important; } .flow { stroke-dasharray: none !important; } .bar { transform: scaleX(1) !important; } }</style>
+<rect width="1180" height="400" rx="14" fill="#0d1117"/>
+<text x="24" y="34" fill="#58a6ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">FREE SOURCES</text>
+<text x="254" y="34" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">LANDING</text>
+<text x="474" y="34" fill="#cd7f32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">BRONZE</text>
+<text x="684" y="34" fill="#c0c7d0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">SILVER</text>
+<text x="904" y="34" fill="#e3b341" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">GOLD</text>
+<path class="flow" d="M210,75.0 C230.0,75.0 230.0,190.0 250,190.0" fill="none" stroke="#58a6ff" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:0.00s"/>
+<path class="flow" d="M210,143.5 C230.0,143.5 230.0,190.0 250,190.0" fill="none" stroke="#58a6ff" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:0.15s"/>
+<path class="flow" d="M210,212.0 C230.0,212.0 230.0,190.0 250,190.0" fill="none" stroke="#58a6ff" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:0.30s"/>
+<path class="flow" d="M210,280.5 C230.0,280.5 230.0,190.0 250,190.0" fill="none" stroke="#58a6ff" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:0.45s"/>
+<path class="flow" d="M210,349.0 C230.0,349.0 230.0,190.0 250,190.0" fill="none" stroke="#58a6ff" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:0.60s"/>
+<path class="flow" d="M430,190.0 C450.0,190.0 450.0,190.0 470,190.0" fill="none" stroke="#cd7f32" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:0.80s"/>
+<path class="flow" d="M650,190.0 C665.0,190.0 665.0,93.0 680,93.0" fill="none" stroke="#c0c7d0" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.10s"/>
+<path class="flow" d="M650,190.0 C665.0,190.0 665.0,171.66666666666669 680,171.66666666666669" fill="none" stroke="#c0c7d0" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.20s"/>
+<path class="flow" d="M650,190.0 C665.0,190.0 665.0,250.33333333333334 680,250.33333333333334" fill="none" stroke="#c0c7d0" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.30s"/>
+<path class="flow" d="M650,190.0 C665.0,190.0 665.0,329.0 680,329.0" fill="none" stroke="#c0c7d0" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.40s"/>
+<path class="flow" d="M870,93.0 C885.0,93.0 885.0,75.0 900,75.0" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.60s"/>
+<path class="flow" d="M870,93.0 C885.0,93.0 885.0,143.5 900,143.5" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.70s"/>
+<path class="flow" d="M870,171.66666666666669 C885.0,171.66666666666669 885.0,212.0 900,212.0" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.80s"/>
+<path class="flow" d="M870,250.33333333333334 C885.0,250.33333333333334 885.0,280.5 900,280.5" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.90s"/>
+<path class="flow" d="M870,329.0 C885.0,329.0 885.0,349.0 900,349.0" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:2.00s"/>
+<g class="node" style="animation-delay:0.00s">
+<rect x="20" y="52.0" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="20" y="52.0" width="4" height="46" rx="2" fill="#58a6ff"/>
+<text x="34" y="72.0" fill="#e6edf3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">Tiingo</text>
+<text x="34" y="88.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">daily prices, adjusted</text>
+</g>
+<g class="node" style="animation-delay:0.12s">
+<rect x="20" y="120.5" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="20" y="120.5" width="4" height="46" rx="2" fill="#58a6ff"/>
+<text x="34" y="140.5" fill="#e6edf3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">Alpha Vantage</text>
+<text x="34" y="156.5" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">backup prices</text>
+</g>
+<g class="node" style="animation-delay:0.24s">
+<rect x="20" y="189.0" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="20" y="189.0" width="4" height="46" rx="2" fill="#58a6ff"/>
+<text x="34" y="209.0" fill="#e6edf3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">FRED</text>
+<text x="34" y="225.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">rates, CPI, jobs, yields</text>
+</g>
+<g class="node" style="animation-delay:0.36s">
+<rect x="20" y="257.5" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="20" y="257.5" width="4" height="46" rx="2" fill="#58a6ff"/>
+<text x="34" y="277.5" fill="#e6edf3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">SEC EDGAR</text>
+<text x="34" y="293.5" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">10-K financials</text>
+</g>
+<g class="node" style="animation-delay:0.48s">
+<rect x="20" y="326.0" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="20" y="326.0" width="4" height="46" rx="2" fill="#58a6ff"/>
+<text x="34" y="346.0" fill="#e6edf3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">RSS feeds</text>
+<text x="34" y="362.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">Fed, SEC, BLS, BEA</text>
+</g>
+<g class="node" style="animation-delay:0.60s">
+<rect x="250" y="167.0" width="180" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="250" y="167.0" width="4" height="46" rx="2" fill="#8b949e"/>
+<text x="264" y="187.0" fill="#e6edf3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">JSON per API call</text>
+<text x="264" y="203.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">atomic writes</text>
+</g>
+<g class="node" style="animation-delay:0.90s">
+<rect x="470" y="167.0" width="180" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="470" y="167.0" width="4" height="46" rx="2" fill="#cd7f32"/>
+<text x="484" y="187.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">raw_events</text>
+<text x="484" y="203.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">Delta, raw payload</text>
+</g>
+<g class="node" style="animation-delay:1.20s">
+<rect x="680" y="70.0" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="680" y="70.0" width="4" height="46" rx="2" fill="#c0c7d0"/>
+<text x="694" y="90.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">prices_daily</text>
+<text x="694" y="106.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">MERGE, Tiingo beats backup</text>
+</g>
+<g class="node" style="animation-delay:1.30s">
+<rect x="680" y="148.66666666666669" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="680" y="148.66666666666669" width="4" height="46" rx="2" fill="#c0c7d0"/>
+<text x="694" y="168.66666666666669" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">macro_observations</text>
+<text x="694" y="184.66666666666669" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">MERGE, revisions win</text>
+</g>
+<g class="node" style="animation-delay:1.40s">
+<rect x="680" y="227.33333333333334" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="680" y="227.33333333333334" width="4" height="46" rx="2" fill="#c0c7d0"/>
+<text x="694" y="247.33333333333334" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">fundamentals</text>
+<text x="694" y="263.33333333333337" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">MERGE, latest 10-K wins</text>
+</g>
+<g class="node" style="animation-delay:1.50s">
+<rect x="680" y="306.0" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="680" y="306.0" width="4" height="46" rx="2" fill="#c0c7d0"/>
+<text x="694" y="326.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">news_headlines</text>
+<text x="694" y="342.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">MERGE on headline id</text>
+</g>
+<g class="node" style="animation-delay:1.70s">
+<rect x="900" y="52.0" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="52.0" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="72.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_price_features</text>
+<text x="914" y="88.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">returns, SMA, vol, drawdown</text>
+</g>
+<g class="node" style="animation-delay:1.80s">
+<rect x="900" y="120.5" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="120.5" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="140.5" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_ticker_snapshot</text>
+<text x="914" y="156.5" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">trend vs SPY</text>
+</g>
+<g class="node" style="animation-delay:1.90s">
+<rect x="900" y="189.0" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="189.0" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="209.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_macro_monthly</text>
+<text x="914" y="225.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">CPI YoY, yield curve</text>
+</g>
+<g class="node" style="animation-delay:2.00s">
+<rect x="900" y="257.5" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="257.5" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="277.5" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_fundamentals_annual</text>
+<text x="914" y="293.5" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">growth, margins, ROE</text>
+</g>
+<g class="node" style="animation-delay:2.10s">
+<rect x="900" y="326.0" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="326.0" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="346.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_news_recent</text>
+<text x="914" y="362.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">last 30 days</text>
+</g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyOWU0NDBlYy0yNTBlLTRhZjYtYWIxMi02ZGJlMTMyNmQ2MmYAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaO9WIzb5DeUJhXW+ciW/kD4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo0MDU2MTdkYi0zODllLTRhNzQtYjg0NS1mNTMxODg1NGVjOWVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo6Eix7cV7Gmuz7BvyWYCB9wAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggVqJxCJZjDgqJFWy3+5uih85ryKTEn8JH2bPxWiUU0mGkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaBkZ61N7/0SU485tgmpC9xUAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIFeCZONJ/vPZIymwApkEa0N7e214cDHc6ZEZten+/pE5ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTS7Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjI5ZTQ0MGVjLTI1MGUtNGFmNi1hYjEyLTZkYmUxMzI2ZDYyZi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjkzYzFhMDU4LWQ2MTYtNDY5Zi1iMzYzLTg2NjlkZGJmOTE1M3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBWonEIlmMOCokVbLf7m6KHzmvIpMSfwkfZs/FaJRTSYaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggDGe+53Hn6l1Z9rCgD62u3EWPc9MbCJQOIn9ljRfbDM+iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg7NDs/fx+o/2eght7bcST5jQMbJyjEAOdbWX7t3oDPRN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQD3l0AWfT1qUo+wh1Kxyzq0qjgPF5YoYIcEAg88UtfimWPvYO8EpG7ebVBmCLtZ2j+hUKPiKY2Sqo6jB4U+FJqA=</c2pa:manifest></metadata></svg>

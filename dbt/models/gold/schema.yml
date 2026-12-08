@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: gold_price_features
+    description: Daily return, 50/200-day moving averages, 20-day volatility and drawdown.
+    columns:
+      - name: ticker
+        tests: [not_null]
+      - name: drawdown
+        description: Fall from the highest adjusted close so far (0 = at a high, -0.2 = 20% below).
+        tests: [not_null]
+  - name: gold_ticker_snapshot
+    description: Latest row per ticker with trailing returns, trend and risk.
+    columns:
+      - name: ticker
+        tests: [unique, not_null]
+      - name: trend
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["uptrend", "downtrend", "mixed", "not enough history"]
+  - name: gold_macro_monthly
+    columns:
+      - name: month
+        tests: [unique, not_null]
+  - name: gold_fundamentals_annual
+    columns:
+      - name: ticker
+        tests: [not_null]
+  - name: gold_news_recent

@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: lake
+    description: Silver Delta tables written by the Python pipeline.
+    meta:
+      plugin: delta
+    tables:
+      - name: prices_daily
+        meta:
+          delta_table_path: "{{ env_var('LAKE_URI') }}/silver/prices_daily"
+      - name: macro_observations
+        meta:
+          delta_table_path: "{{ env_var('LAKE_URI') }}/silver/macro_observations"
+      - name: fundamentals
+        meta:
+          delta_table_path: "{{ env_var('LAKE_URI') }}/silver/fundamentals"
+      - name: news_headlines
+        meta:
+          delta_table_path: "{{ env_var('LAKE_URI') }}/silver/news_headlines"

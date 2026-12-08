@@ -1,0 +1,8 @@
+# Pipeline runtime: kept small so it fits next to Postgres and Dagster on an 8 GB laptop.
+deltalake>=1.1,<2
+pyarrow>=17
+duckdb>=1.1
+dbt-duckdb>=1.9,<2
+requests>=2.32
+pyyaml>=6
+defusedxml>=0.7

@@ -1,0 +1,300 @@
+<p align="center">
+  <img src="docs/assets/pipeline.svg" width="100%" alt="Five free sources (Tiingo, Alpha Vantage, FRED, SEC EDGAR, RSS feeds) land as JSON, append to the bronze Delta table raw_events, merge into four silver tables, and dbt builds five gold tables">
+</p>
+
+# market-data-lakehouse
+
+A bronze → silver → gold lakehouse for **stock prices, the economy, company financials and
+official headlines**, running on a 2015 MacBook Air I turned into a home server. Every
+weekday evening it pulls the day's data from free APIs, upserts it into Delta tables,
+and dbt builds the gold tables I use to learn investing: returns, trends, drawdowns, the
+yield curve, inflation and 10-K growth.
+
+<p align="center">
+  <a href="https://github.com/ajesqueda/market-data-lakehouse/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ajesqueda/market-data-lakehouse/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
+  <img alt="Delta Lake" src="https://img.shields.io/badge/Delta%20Lake-delta--rs-00ADD4">
+  <img alt="dbt-duckdb" src="https://img.shields.io/badge/dbt-duckdb-FF694B?logo=dbt&logoColor=white">
+  <img alt="Dagster" src="https://img.shields.io/badge/orchestration-Dagster-4F43DD">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker%20Compose-8%20GB%20laptop-2496ED?logo=docker&logoColor=white">
+</p>
+
+<p align="center">
+  Delta Lake (delta-rs) · DuckDB · dbt data tests · Dagster schedules · S3 object storage ·
+  Postgres · runs with <b>no API keys</b> on synthetic data · no keys or personal data in git
+</p>
+
+<p align="center">
+  <a href="#what-it-answers">What it answers</a> ·
+  <a href="#how-it-runs">How it runs</a> ·
+  <a href="#the-medallion">The medallion</a> ·
+  <a href="#data-sources">Data sources</a> ·
+  <a href="#try-it-in-2-minutes">Try it</a> ·
+  <a href="#run-it-on-the-server">Server</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+## What it answers
+
+The gold layer is built for the questions a new investor actually asks:
+
+| Question | Gold table |
+|----------|-----------|
+| Is this fund in an uptrend, and how far is it below its high? | `gold_ticker_snapshot` |
+| Did it beat the S&P 500 over the last year? | `gold_ticker_snapshot.excess_return_1y` |
+| How bumpy is it right now? | `gold_price_features.volatility_20d` |
+| Is the yield curve inverted? Is inflation cooling? | `gold_macro_monthly` |
+| Is the company growing revenue, and how profitable is it? | `gold_fundamentals_annual` |
+| What did the Fed, SEC, BLS and BEA announce this month? | `gold_news_recent` |
+
+<details>
+<summary><b>Example output</b> (synthetic demo data, not real prices)</summary>
+
+```sql
+select ticker, close, return_1y, excess_return_1y, drawdown, trend
+from gold.gold_ticker_snapshot order by excess_return_1y desc;
+```
+
+```
+┌────────┬────────┬───────────┬──────────────────┬──────────┬───────────┐
+│ ticker │ close  │ return_1y │ excess_return_1y │ drawdown │   trend   │
+├────────┼────────┼───────────┼──────────────────┼──────────┼───────────┤
+│ MSFT   │ 655.70 │     0.456 │            0.470 │   -0.039 │ uptrend   │
+│ COST   │  71.69 │     0.226 │            0.240 │   -0.145 │ mixed     │
+│ VTI    │ 171.83 │     0.170 │            0.184 │   -0.096 │ uptrend   │
+│ AAPL   │ 293.74 │     0.109 │            0.123 │   -0.058 │ uptrend   │
+│ SPY    │ 153.83 │    -0.014 │            0.000 │   -0.334 │ downtrend │
+│ VXUS   │  89.18 │    -0.390 │           -0.376 │   -0.413 │ downtrend │
+└────────┴────────┴───────────┴──────────────────┴──────────┴───────────┘
+```
+
+`trend` is **uptrend** when the price and the 50-day average are both above the 200-day
+average, **downtrend** when both are below, otherwise **mixed**. These are descriptions
+of the past, not predictions.
+
+</details>
+
+## How it runs
+
+<p align="center">
+  <img src="docs/assets/server.svg" width="100%" alt="Four containers on the MacBook Air with memory caps: postgres 384 MB, SeaweedFS S3 512 MB, Dagster webserver 768 MB, Dagster daemon 1536 MB, 3.1 GB in total out of 8 GB">
+</p>
+
+```mermaid
+flowchart LR
+  subgraph air["MacBook Air · Ubuntu Server · docker compose"]
+    direction LR
+    sched{{"Dagster schedule<br/>weekdays 6:30 PM CT"}}
+    subgraph run["one run"]
+      direction LR
+      land["<b>landing</b><br/>JSON per API call"]
+      br["<b>bronze</b><br/>raw_events (Delta)"]
+      sv["<b>silver</b><br/>4 Delta tables, MERGE"]
+      gd["<b>gold</b><br/>dbt build → DuckDB<br/>+ data tests"]
+      land --> br --> sv --> gd
+    end
+    sched --> land
+    s3[("S3 bucket<br/>SeaweedFS")]
+    pg[("Postgres<br/>run history")]
+    br -.-> s3
+    sv -.-> s3
+    sched -.-> pg
+  end
+  apis["Tiingo · Alpha Vantage · FRED<br/>SEC EDGAR · RSS"] --> land
+  gd --> next["notebooks · Databricks Free Edition<br/>FastAPI app (later)"]
+```
+
+Each Dagster asset calls the same plain Python function the CLI uses, so the pipeline
+also runs without Dagster: `market-lakehouse run`.
+
+## The medallion
+
+| Layer | Where | What it does |
+|-------|-------|--------------|
+| **Landing** | `data/landing/<source>/<entity>/<time>.json` | every API response saved as-is with what was asked (keys removed); written atomically |
+| 🥉 **Bronze** | Delta `bronze/raw_events`, partitioned by source | one row per landing file, payload kept as raw JSON text, append-only |
+| 🥈 **Silver** | Delta `silver/prices_daily`, `macro_observations`, `fundamentals`, `news_headlines` | typed and de-duplicated, upserted with Delta **MERGE** |
+| 🥇 **Gold** | DuckDB `gold.*`, built by dbt | features, snapshot, macro, fundamentals and headlines, each with data tests |
+
+<details>
+<summary><b>Silver keys and who wins a conflict</b></summary>
+
+| Table | Key | When two rows collide |
+|-------|-----|-----------------------|
+| `prices_daily` | ticker, trade_date | Tiingo (rank 1) beats Alpha Vantage (rank 2); same source → newer fetch |
+| `macro_observations` | series_id, obs_date | newer fetch wins, so FRED revisions land |
+| `fundamentals` | ticker, concept, unit, period_end | the latest filing wins (a 10-K/A replaces the 10-K) |
+| `news_headlines` | headline_id (hash of feed + guid) | newer fetch wins |
+
+The rule is written once per table (`SilverTable.update_when` in `silver.py`) and used
+both to de-duplicate a batch and as the MERGE condition, so a late backup fetch can
+never overwrite a primary row.
+
+</details>
+
+<details>
+<summary><b>Gold columns</b></summary>
+
+| Table | Columns |
+|-------|---------|
+| `gold_price_features` | `daily_return`, `sma_50`, `sma_200`, `volatility_20d` (annualized), `peak_adj_close`, `drawdown` |
+| `gold_ticker_snapshot` | `return_1m/3m/1y`, `excess_return_1y` vs SPY, `volatility_20d`, `drawdown`, `max_drawdown_1y`, `trend` |
+| `gold_macro_monthly` | `fed_funds_rate`, `cpi_index`, `cpi_yoy`, `unemployment_rate`, `treasury_3m/2y/10y`, `spread_10y_2y`, `curve_inverted_10y_3m`, `vix`, `consumer_sentiment` |
+| `gold_fundamentals_annual` | `revenue`, `net_income`, `eps_diluted`, `stockholders_equity`, `revenue_growth`, `net_margin`, `return_on_equity` |
+| `gold_news_recent` | `feed`, `published_at`, `title`, `link`, `summary` |
+
+Windows count trading days, and a feature stays `null` until it has a full window
+(no 200-day average from 30 days of data). `fiscal_year` is the calendar year the
+fiscal year ends in.
+
+</details>
+
+<details>
+<summary><b>Design decisions</b></summary>
+
+- **Bronze never parses.** Vendors rename fields. Keeping raw payloads means a change
+  can't break ingestion; only the silver parser changes, and silver can be rebuilt from
+  bronze (`market-lakehouse silver --full-refresh`) without calling an API.
+- **Idempotent at every layer.** Landing files have unique names, bronze skips files it
+  has seen, silver MERGEs on keys, dbt rebuilds gold. Running a day twice changes
+  nothing; a test proves it.
+- **Incremental, with a safety margin.** Prices re-pull the last 5 days and FRED the last
+  ~13 months on every run, so vendor corrections and data revisions land. The watermark
+  in `data/state/` only saves work; losing it is harmless.
+- **One failure doesn't stop the run.** A bad ticker or a feed that's down is logged and
+  reported in Dagster's metadata; the run fails only if every request failed.
+- **No DuckDB extension downloads.** dbt-duckdb's `delta` plugin reads silver through
+  the `deltalake` package, so the same project works offline, in CI and on the server.
+- **Sized for 8 GB.** Dagster instead of Airflow, DuckDB instead of a Spark cluster,
+  one run at a time, a memory cap on every container and on DuckDB.
+- **SeaweedFS instead of MinIO.** MinIO's community edition stopped publishing images
+  and binaries, so the S3 bucket is SeaweedFS (~100 MB idle). The code only speaks S3,
+  so any S3-compatible store works.
+- **Secrets stay out.** Keys live in `.env` (git-ignored); Tiingo's goes in a header,
+  and every other key is stripped before a request is written to landing. A test checks
+  landing files for leaked keys.
+
+</details>
+
+## Data sources
+
+Everything is free. Get the keys, put them in `.env`, and leave any of them blank to
+skip that source.
+
+| Source | What | Key | Free limits (check your account) |
+|--------|------|-----|------------------|
+| [Tiingo](https://www.tiingo.com) | daily OHLCV, split- and dividend-adjusted, back to 2015 | `TIINGO_API_KEY` | hourly and daily request caps; the daily run uses one request per ticker |
+| [Alpha Vantage](https://www.alphavantage.co) | backup daily prices (last 100 days, unadjusted) | `ALPHAVANTAGE_API_KEY` | about 25 requests a day: used only when Tiingo fails |
+| [FRED](https://fred.stlouisfed.org) | fed funds, CPI, unemployment, VIX, sentiment, **Treasury yields** | `FRED_API_KEY` | 120 requests a minute |
+| [SEC EDGAR](https://www.sec.gov/os/accessing-edgar-data) | revenue, net income, EPS, equity from 10-K filings | none, but `SEC_USER_AGENT` = `app-name you@email` | 10 requests a second; refreshed weekly |
+| RSS feeds | Federal Reserve, SEC, BLS and BEA press releases | none | one request per feed per run |
+
+<details>
+<summary><b>Why no Wall Street Journal (or other news sites)?</b></summary>
+
+WSJ and most financial papers are paywalled, and their terms forbid scraping. Scraping
+them could get an IP blocked and isn't something to publish in a portfolio. The
+pipeline uses the **primary sources** those articles are written from instead: the Fed's
+decisions, BLS jobs and CPI releases, BEA GDP releases, SEC filings and FRED's data.
+Only what each publisher puts in its own RSS feed is stored (headline, link, date,
+summary). To add a feed, add a line under `news_feeds` in
+[`config/watchlist.yml`](config/watchlist.yml).
+
+</details>
+
+## Try it in 2 minutes
+
+No API keys, no Docker. Synthetic data in the real payload shapes runs the whole
+pipeline on any laptop:
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -e .
+.venv/bin/market-lakehouse run --demo
+.venv/bin/python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb').sql('from gold.gold_ticker_snapshot'))"
+```
+
+Everything it writes goes to `data/` (git-ignored, a few MB). Delete the folder to start
+over. Tests and lint:
+
+```bash
+.venv/bin/ruff check . && .venv/bin/pytest
+```
+
+The tests run every parser on saved payload shapes, the retry and redaction logic,
+bronze and silver twice to prove idempotency, and a full `dbt build` whose gold numbers
+are checked against hand-computed values.
+
+## Run it on the server
+
+<details>
+<summary><b>On the MacBook Air (Ubuntu Server + Docker)</b></summary>
+
+```bash
+git clone https://github.com/ajesqueda/market-data-lakehouse.git && cd market-data-lakehouse
+cp .env.example .env && nano .env      # keys, SEC_USER_AGENT, and change both passwords
+docker compose up -d --build           # Postgres, S3 bucket, Dagster UI + daemon
+```
+
+Open `http://<air-ip>:3000`, turn on the `market_daily` schedule, or click
+**Materialize all** for a first backfill (12 tickers back to 2015 takes a few minutes,
+mostly Tiingo's polite 1-second gap between calls).
+
+One-off commands run in the daemon container:
+
+```bash
+docker compose exec dagster-daemon market-lakehouse ingest --only prices
+docker compose exec dagster-daemon market-lakehouse silver --full-refresh
+```
+
+Disk use is small: about 2,500 rows per ticker for ten years and a few MB of silver
+Delta files. Landing JSON and bronze each grow by roughly 1 MB a day (mostly the RSS
+feeds), well under 1 GB a year on the Air's 500 GB SSD.
+
+</details>
+
+<details>
+<summary><b>Change what it tracks</b></summary>
+
+Everything lives in [`config/watchlist.yml`](config/watchlist.yml): tickers, the
+benchmark, FRED series, EDGAR concepts and news feeds. A new ticker backfills from
+`backfill_start` on the next run.
+
+</details>
+
+## Layout
+
+```
+config/watchlist.yml          tickers, FRED series, EDGAR concepts, RSS feeds
+src/market_lakehouse/
+  sources/                    one module per API: fetch (API -> payload), parse (payload -> rows)
+  http.py                     throttled client, retries 429/5xx, honors Retry-After
+  landing.py                  atomic JSON envelopes, one per API call
+  ingest.py                   pulls every source; one failure never stops the rest
+  bronze.py                   landing -> raw_events (Delta, append-only)
+  silver.py                   bronze -> typed tables with MERGE and conflict rules
+  gold.py                     runs dbt
+  demo.py                     synthetic payloads for keyless runs and CI
+  cli.py                      market-lakehouse run | ingest | bronze | silver | gold | demo-data
+dbt/models/                   staging (silver views) and gold models, with data tests
+orchestration/definitions.py  Dagster assets, job and the weekday schedule
+docker-compose.yml            Postgres, SeaweedFS S3, Dagster webserver + daemon
+scripts/make_readme_assets.py draws the animated SVGs in this README
+tests/                        pytest on synthetic data, including a full dbt build
+```
+
+## Roadmap
+
+- [ ] **Phase 1, server:** Ubuntu Server 26.04 on the MacBook Air, Wi-Fi, SSH, Docker
+- [x] **Phase 2, this pipeline:** sources → landing → bronze → silver → gold, tested on synthetic data
+- [ ] **Phase 2b, live:** first real backfill on the Air and the weekday schedule turned on
+- [ ] **Phase 3, Databricks Free Edition:** push gold tables to the cloud workspace
+- [ ] **Phase 4, practice investing:** dollar-cost-averaging backtest and a paper portfolio scored against SPY
+- [ ] **Phase 5, CI/CD:** Forgejo + Forgejo Actions on the Air deploying a FastAPI dashboard
+- [ ] **Phase 6, weekly proposal:** a Sunday pull request with rule-based Buy/Hold/Trim
+  signals and an AI-written brief; I review it and merge into the paper portfolio. It
+  never places a real trade.
+
+## Disclaimer
+
+This is a learning project, not investment advice. The signals describe past prices.
+No brokerage credentials or account data are ever stored in this repository.

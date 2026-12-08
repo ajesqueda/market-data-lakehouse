@@ -1,0 +1,12 @@
+market_lakehouse:
+  target: default
+  outputs:
+    default:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_PATH', '../data/warehouse.duckdb') }}"
+      threads: 1
+      # The server has 8 GB shared with Postgres and Dagster.
+      settings:
+        memory_limit: "512MB"
+      plugins:
+        - module: delta

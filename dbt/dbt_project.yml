@@ -1,0 +1,26 @@
+name: market_lakehouse
+version: "0.1.0"
+config-version: 2
+profile: market_lakehouse
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "logs"]
+
+vars:
+  benchmark: SPY
+
+models:
+  market_lakehouse:
+    staging:
+      +materialized: table
+      +schema: silver
+    gold:
+      +materialized: table
+      +schema: gold
+
+# Sources are views over Arrow data that only exists during the dbt run; drop them so
+# anything opening the DuckDB file later (FastAPI, a notebook) sees only real tables.
+on-run-end:
+  - "drop schema if exists lake cascade"

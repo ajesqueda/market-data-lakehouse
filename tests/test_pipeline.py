@@ -139,3 +139,23 @@ def test_gold_fundamentals_growth_and_no_leftover_source_views(gold_db):
     schemas = {s for (s,) in gold_db.execute(
         "select schema_name from information_schema.schemata").fetchall()}
     assert "lake" not in schemas
+
+
+def test_gold_builds_when_only_prices_have_a_key(settings):
+    # No FRED key and no SEC user agent: macro and fundamentals land nothing. Silver must
+    # still create those tables (empty) so the dbt sources resolve and gold builds.
+    days = [date(2026, 12, 1) + timedelta(days=i) for i in range(5)]
+    write_landing(settings.landing_dir, "tiingo", "SPY",
+                  _tiingo(days, [100.0, 101.0, 102.0, 103.0, 104.0]), fetched_at=T0)
+    bronze.load_bronze(settings)
+    silver.load_silver(settings)
+    for table in silver.TABLES:
+        assert lake.exists(settings.table_uri("silver", table.name)), table.name
+    assert _silver(settings, "macro_observations") == []
+    gold.run_dbt(settings)
+    con = duckdb.connect(str(settings.warehouse_path), read_only=True)
+    try:
+        assert _one(con, "select count(*) from gold.gold_macro_monthly") == (0,)
+        assert _one(con, "select count(*) from gold.gold_ticker_snapshot") == (1,)
+    finally:
+        con.close()

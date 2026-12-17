@@ -36,11 +36,13 @@ def upsert(
     Running it twice with the same data changes nothing, which is what makes every
     layer safe to re-run.
     """
-    if not data.num_rows:
-        return {"num_target_rows_inserted": 0, "num_target_rows_updated": 0}
     if not exists(uri):
+        # Create the table even when there is nothing to write yet, so a source with no
+        # key (or a quiet day) still leaves a readable, empty table for dbt.
         write_deltalake(uri, data, mode="append", partition_by=partition_by)
         return {"num_target_rows_inserted": data.num_rows, "num_target_rows_updated": 0}
+    if not data.num_rows:
+        return {"num_target_rows_inserted": 0, "num_target_rows_updated": 0}
     predicate = " AND ".join(f"t.{k} = s.{k}" for k in keys)
     return (
         DeltaTable(uri)

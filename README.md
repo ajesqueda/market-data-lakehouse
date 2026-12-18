@@ -284,10 +284,12 @@ tests/                        pytest on synthetic data, including a full dbt bui
 
 ## Roadmap
 
-- [ ] **Phase 1, server:** Ubuntu Server 26.04 on the MacBook Air, Wi-Fi, SSH, Docker
+- [x] **Phase 1, server:** Ubuntu Server 26.04 on the MacBook Air, Wi-Fi, SSH, Docker
 - [x] **Phase 2, this pipeline:** sources → landing → bronze → silver → gold, tested on synthetic data
-- [ ] **Phase 2b, live:** first real backfill on the Air and the weekday schedule turned on
+- [x] **Phase 2b, live:** first real backfill on the Air and the weekday schedule turned on
 - [ ] **Phase 3, Databricks Free Edition:** push gold tables to the cloud workspace
+  (in progress: the `databricks_gold` asset uploads every gold table as Parquet to a Unity
+  Catalog volume after each run; set `DATABRICKS_HOST` and `DATABRICKS_TOKEN` in `.env`)
 - [ ] **Phase 4, practice investing:** dollar-cost-averaging backtest and a paper portfolio scored against SPY
 - [ ] **Phase 5, CI/CD:** Forgejo + Forgejo Actions on the Air deploying a FastAPI dashboard
 - [ ] **Phase 6, weekly proposal:** a Sunday pull request with rule-based Buy/Hold/Trim

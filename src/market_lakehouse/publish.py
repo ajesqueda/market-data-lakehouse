@@ -20,16 +20,17 @@ from .config import Settings
 log = logging.getLogger(__name__)
 
 
-def gold_tables(warehouse: Path) -> list[str]:
+def gold_tables(warehouse: Path) -> list[tuple[str, str]]:
+    """(schema, table) for every gold_* table; dbt writes them to the `gold` schema."""
     con = duckdb.connect(str(warehouse), read_only=True)
     try:
         rows = con.execute(
-            "select table_name from information_schema.tables "
+            "select table_schema, table_name from information_schema.tables "
             "where table_name like 'gold\\_%' escape '\\' order by table_name"
         ).fetchall()
     finally:
         con.close()
-    return [r[0] for r in rows]
+    return [(r[0], r[1]) for r in rows]
 
 
 def export_parquet(warehouse: Path, out_dir: Path) -> dict[str, Path]:
@@ -37,9 +38,9 @@ def export_parquet(warehouse: Path, out_dir: Path) -> dict[str, Path]:
     files: dict[str, Path] = {}
     con = duckdb.connect(str(warehouse), read_only=True)
     try:
-        for table in gold_tables(warehouse):
+        for schema, table in gold_tables(warehouse):
             path = out_dir / f"{table}.parquet"
-            con.execute(f"copy (select * from {table}) to '{path}' (format parquet)")
+            con.execute(f'copy (select * from "{schema}"."{table}") to \'{path}\' (format parquet)')
             files[table] = path
     finally:
         con.close()

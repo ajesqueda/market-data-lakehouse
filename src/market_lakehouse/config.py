@@ -64,6 +64,9 @@ class Settings:
     alphavantage_key: str = field(repr=False, default="")
     fred_key: str = field(repr=False, default="")
     sec_user_agent: str = ""
+    databricks_host: str = ""
+    databricks_token: str = field(repr=False, default="")
+    databricks_volume: str = "/Volumes/workspace/markets/from_airlab"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -83,6 +86,10 @@ class Settings:
             alphavantage_key=os.environ.get("ALPHAVANTAGE_API_KEY", ""),
             fred_key=os.environ.get("FRED_API_KEY", ""),
             sec_user_agent=os.environ.get("SEC_USER_AGENT", ""),
+            databricks_host=os.environ.get("DATABRICKS_HOST", ""),
+            databricks_token=os.environ.get("DATABRICKS_TOKEN", ""),
+            databricks_volume=os.environ.get(
+                "DATABRICKS_VOLUME", "/Volumes/workspace/markets/from_airlab"),
         )
 
     def table_uri(self, layer: str, name: str) -> str:

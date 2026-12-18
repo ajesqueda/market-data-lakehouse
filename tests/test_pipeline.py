@@ -159,3 +159,32 @@ def test_gold_builds_when_only_prices_have_a_key(settings):
         assert _one(con, "select count(*) from gold.gold_ticker_snapshot") == (1,)
     finally:
         con.close()
+
+
+def test_publish_finds_the_real_dbt_gold_tables(settings, monkeypatch):
+    # dbt writes gold models to the `gold` schema, not `main`: publish must qualify them.
+    from dataclasses import replace
+
+    from market_lakehouse import publish
+
+    days = [date(2026, 12, 1) + timedelta(days=i) for i in range(5)]
+    write_landing(settings.landing_dir, "tiingo", "SPY",
+                  _tiingo(days, [100.0, 101.0, 102.0, 103.0, 104.0]), fetched_at=T0)
+    bronze.load_bronze(settings)
+    silver.load_silver(settings)
+    gold.run_dbt(settings)
+
+    class Session:
+        def __init__(self):
+            self.urls = []
+
+        def put(self, url, params=None, data=None, timeout=None, headers=None):
+            self.urls.append(url)
+            return type("R", (), {"status_code": 200, "text": ""})()
+
+    http = Session()
+    s = replace(settings, databricks_host="https://h", databricks_token="t")
+    result = publish.publish_gold(s, session=http)
+    names = sorted(u.rsplit("/", 1)[1] for u in http.urls)
+    assert "gold_ticker_snapshot.parquet" in names
+    assert result["uploaded"] == len(names) >= 5

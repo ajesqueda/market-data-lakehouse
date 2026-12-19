@@ -45,6 +45,7 @@ class BacktestConfig:
     safe_asset: str = "BND"
     max_weight: float = 0.25
     cost_bps: float = 5.0
+    ml_top_n: int = 4          # ML strategies hold the best-scored tickers, at most this many
 
     @classmethod
     def load(cls, path: Path | None = None) -> BacktestConfig:
@@ -55,6 +56,7 @@ class BacktestConfig:
             safe_asset=str(bt.get("safe_asset", "BND")).upper(),
             max_weight=float(bt.get("max_weight", 0.25)),
             cost_bps=float(bt.get("cost_bps", 5.0)),
+            ml_top_n=int(bt.get("ml_top_n", 4)),
         )
 
 
@@ -70,6 +72,7 @@ class Run:
 
 Prices = dict[str, dict[date, float]]
 Signals = dict[str, dict[date, str]]
+Scores = dict[str, dict[date, dict[str, float]]]   # model -> date -> ticker -> prob_beat
 
 
 def month_ends(calendar: list[date]) -> list[int]:
@@ -135,14 +138,29 @@ def simulate(calendar: list[date], prices: Prices, choose, cfg: BacktestConfig,
     return run
 
 
+def ml_picks(scores: dict[str, float], cfg: BacktestConfig) -> set[str]:
+    """The top `ml_top_n` tickers the model gives better-than-even odds of beating SPY."""
+    ranked = sorted(((p, t) for t, p in scores.items()
+                     if p > 0.5 and t not in (cfg.safe_asset, cfg.benchmark)), reverse=True)
+    return {t for _, t in ranked[:cfg.ml_top_n]}
+
+
 def run_backtest(calendar: list[date], prices: Prices, signals: Signals,
-                 cfg: BacktestConfig) -> dict[str, Run]:
+                 cfg: BacktestConfig, scores: Scores | None = None) -> dict[str, Run]:
     universe = sorted(t for t in signals if t != cfg.safe_asset)
     bench = signals.get(cfg.benchmark, {})
     start = next((i for i, d in enumerate(calendar)
                   if bench.get(d, "no signal") != "no signal"), None)
     if start is None:
         raise ValueError(f"benchmark {cfg.benchmark} has no signal yet: need ~200 days")
+
+    # With ML scores, every strategy starts on the first out-of-sample ML day, so all
+    # curves cover the same period and compare fairly.
+    firsts = [min(by_day) for by_day in (scores or {}).values() if by_day]
+    if firsts:
+        ml_start = max(firsts)
+        start = max(start, next((i for i, d in enumerate(calendar) if d >= ml_start),
+                                len(calendar) - 1))
 
     held: set[str] = set()
 
@@ -160,8 +178,14 @@ def run_backtest(calendar: list[date], prices: Prices, signals: Signals,
                              cost_bps=cfg.cost_bps)
     signals_run = simulate(calendar, prices, rules, cfg, start)
     signals_run.held = frozenset(held)
+    ml_runs = {}
+    for model, by_day in (scores or {}).items():
+        def pick(i: int, by_day=by_day) -> dict[str, float]:
+            return target_weights(ml_picks(by_day.get(calendar[i], {}), cfg), cfg)
+        ml_runs[f"ml_{model}"] = simulate(calendar, prices, pick, cfg, start)
     return {
         STRATEGY: signals_run,
+        **ml_runs,
         EQUAL_WEIGHT: simulate(calendar, prices, equal, no_safe, start),
         # Buy once on day one and never trade again.
         BENCHMARK: simulate(calendar, prices,
@@ -222,6 +246,21 @@ def load_signals(con: duckdb.DuckDBPyConnection):
     return dict(prices), dict(signals), dict(reasons)
 
 
+def load_scores(con: duckdb.DuckDBPyConnection) -> Scores:
+    """Out-of-sample ML probabilities, if the ML step has run; empty otherwise."""
+    exists = con.execute("select count(*) from information_schema.tables where "
+                         "table_schema = 'gold' and table_name = 'gold_ml_predictions'"
+                         ).fetchone()[0]
+    if not exists:
+        return {}
+    scores: Scores = defaultdict(lambda: defaultdict(dict))
+    for model, d, ticker, p in con.execute(
+            "select model, trade_date, ticker, prob_beat from gold.gold_ml_predictions"
+    ).fetchall():
+        scores[model][d][ticker] = p
+    return {m: dict(v) for m, v in scores.items()}
+
+
 def _write(con: duckdb.DuckDBPyConnection, name: str, rows: list[dict]) -> None:
     con.register("_rows", pa.Table.from_pylist(rows))
     con.execute(f"create or replace table gold.{name} as select * from _rows")
@@ -236,7 +275,7 @@ def run(settings: Settings, cfg: BacktestConfig | None = None) -> dict:
         if cfg.benchmark not in prices:
             raise ValueError(f"no prices for benchmark {cfg.benchmark}")
         calendar = sorted(prices[cfg.benchmark])
-        runs = run_backtest(calendar, prices, signals, cfg)
+        runs = run_backtest(calendar, prices, signals, cfg, load_scores(con))
         summary = [{"strategy": name, **summarize(r)} for name, r in runs.items()]
         equity = []
         for name, r in runs.items():

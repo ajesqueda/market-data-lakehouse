@@ -1,9 +1,9 @@
 """Command line entry point: run one layer or the whole pipeline without Dagster.
 
-    market-lakehouse run                 ingest -> bronze -> silver -> gold -> backtest
+    market-lakehouse run                 ingest -> bronze -> silver -> gold -> ml -> backtest
     market-lakehouse ingest --only prices,macro
     market-lakehouse demo-data           synthetic landing files, no API keys needed
-    market-lakehouse bronze | silver [--full-refresh] | gold | backtest
+    market-lakehouse bronze | silver [--full-refresh] | gold | ml | backtest
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import argparse
 import logging
 import sys
 
-from . import backtest, bronze, demo, gold, ingest, silver
+from . import backtest, bronze, demo, gold, ingest, ml, silver
 from .config import Settings, Watchlist
 
 
@@ -27,6 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     p_silver = sub.add_parser("silver", help="bronze -> silver")
     p_silver.add_argument("--full-refresh", action="store_true")
     sub.add_parser("gold", help="dbt build: silver -> gold")
+    sub.add_parser("ml", help="walk-forward ML scores (beat the benchmark?)")
     sub.add_parser("backtest", help="replay the signals vs the benchmark")
     p_run = sub.add_parser("run", help="the whole pipeline")
     p_run.add_argument("--demo", action="store_true", help="use synthetic data, not APIs")
@@ -50,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"silver: {silver.load_silver(settings, getattr(args, 'full_refresh', False))}")
     if args.command in ("gold", "run"):
         gold.run_dbt(settings)
+    if args.command in ("ml", "run"):
+        print(f"ml: {ml.run(settings)}")
     if args.command in ("backtest", "run"):
         print(f"backtest: {backtest.run(settings)}")
     return 0

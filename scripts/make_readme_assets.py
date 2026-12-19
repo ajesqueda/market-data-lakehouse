@@ -32,9 +32,9 @@ SOURCES = [("Tiingo", "daily prices, adjusted"), ("Alpha Vantage", "backup price
            ("RSS feeds", "Fed, SEC, BLS, BEA")]
 SILVER = ["prices_daily", "macro_observations", "fundamentals", "news_headlines"]
 GOLD = ["gold_price_features", "gold_ticker_snapshot", "gold_macro_monthly",
-        "gold_fundamentals_annual", "gold_news_recent"]
+        "gold_fundamentals_annual", "gold_news_recent", "gold_signals_daily"]
 # Which silver table each gold model reads.
-GOLD_FROM = [0, 0, 1, 2, 3]
+GOLD_FROM = [0, 0, 1, 2, 3, 0]
 NODE_W, NODE_H = 190, 46
 
 
@@ -113,7 +113,7 @@ def pipeline_svg() -> str:
     for i, (name, y) in enumerate(zip(SILVER, silver_y, strict=True)):
         body.append(_node(cols["silver"], y, name, subs[i], "silver", 1.2 + i * 0.1, mono=True))
     gsubs = ["returns, SMA, vol, drawdown", "trend vs SPY", "CPI YoY, yield curve",
-             "growth, margins, ROE", "last 30 days"]
+             "growth, margins, ROE", "last 30 days", "Buy / Hold / Trim + reason"]
     for i, (name, y) in enumerate(zip(GOLD, gold_y, strict=True)):
         body.append(_node(cols["gold"], y, name, gsubs[i], "gold", 1.7 + i * 0.1, w=260,
                           mono=True))
@@ -122,7 +122,7 @@ def pipeline_svg() -> str:
              ".flow { stroke-dasharray: 5 7; animation: dash 1.4s linear infinite; } "
              "@keyframes dash { to { stroke-dashoffset: -24; } }")
     return _svg(w, h, "Five free sources land as JSON, append to a bronze Delta table, merge "
-                "into four silver tables, and dbt builds five gold tables in DuckDB", style, body)
+                "into four silver tables, and dbt builds six gold tables in DuckDB", style, body)
 
 
 # (service, what it does, memory cap in MB) - must match docker-compose.yml

@@ -10,6 +10,8 @@ clean-targets: ["target", "logs"]
 
 vars:
   benchmark: SPY
+  # Signals: trim when a ticker is this far below its 1-year high (-0.20 = 20% down).
+  trim_drawdown: -0.20
 
 models:
   market_lakehouse:

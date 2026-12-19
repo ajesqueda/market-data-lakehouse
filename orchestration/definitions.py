@@ -19,7 +19,7 @@ from dagster import (
     define_asset_job,
 )
 
-from market_lakehouse import bronze, gold, ingest, publish, silver
+from market_lakehouse import backtest, bronze, gold, ingest, publish, silver
 from market_lakehouse.config import Settings, Watchlist
 from market_lakehouse.state import State
 
@@ -88,7 +88,13 @@ def gold_dbt_build() -> None:
     gold.run_dbt(Settings.from_env())
 
 
-@asset(group_name="publish", deps=[gold_dbt_build], retry_policy=RETRY,
+@asset(group_name="gold", deps=[gold_dbt_build],
+       description="Replay the Buy/Hold/Trim signals monthly vs SPY -> gold backtest tables")
+def signals_backtest() -> MaterializeResult:
+    return MaterializeResult(metadata=backtest.run(Settings.from_env()))
+
+
+@asset(group_name="publish", deps=[signals_backtest], retry_policy=RETRY,
        description="Gold tables as Parquet -> Databricks Unity Catalog volume")
 def databricks_gold() -> MaterializeResult:
     return MaterializeResult(metadata=publish.publish_gold(Settings.from_env()))
@@ -98,7 +104,8 @@ daily_job = define_asset_job("market_daily", selection="*")
 
 defs = Definitions(
     assets=[landing_prices, landing_macro, landing_fundamentals, landing_news,
-            bronze_raw_events, silver_tables, gold_dbt_build, databricks_gold],
+            bronze_raw_events, silver_tables, gold_dbt_build, signals_backtest,
+            databricks_gold],
     jobs=[daily_job],
     schedules=[ScheduleDefinition(
         job=daily_job,

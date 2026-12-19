@@ -27,6 +27,7 @@ yield curve, inflation and 10-K growth.
 <p align="center">
   <a href="#what-it-answers">What it answers</a> ·
   <a href="#how-it-runs">How it runs</a> ·
+  <a href="#signals-and-backtest">Signals</a> ·
   <a href="#the-medallion">The medallion</a> ·
   <a href="#data-sources">Data sources</a> ·
   <a href="#try-it-in-2-minutes">Try it</a> ·
@@ -46,6 +47,9 @@ The gold layer is built for the questions a new investor actually asks:
 | Is the yield curve inverted? Is inflation cooling? | `gold_macro_monthly` |
 | Is the company growing revenue, and how profitable is it? | `gold_fundamentals_annual` |
 | What did the Fed, SEC, BLS and BEA announce this month? | `gold_news_recent` |
+| Do simple trend rules say Buy, Hold or Trim today, and why? | `gold_signals_daily` |
+| Would following those rules have beaten just holding SPY? | `gold_backtest_summary` |
+| What would the rules hold right now? | `gold_strategy_targets` |
 
 <details>
 <summary><b>Example output</b> (synthetic demo data, not real prices)</summary>
@@ -73,6 +77,35 @@ average, **downtrend** when both are below, otherwise **mixed**. These are descr
 of the past, not predictions.
 
 </details>
+
+## Signals and backtest
+
+`gold_signals_daily` gives every ticker a signal each day, from rules simple enough to
+check by hand:
+
+| Signal | Rule |
+|--------|------|
+| **Trim** | price below its 200-day average, or more than 20% below its 1-year high |
+| **Buy** | 50-day average above the 200-day (uptrend) and a positive 3-month return |
+| **Hold** | anything else: keep what you have, add nothing |
+
+The `signals_backtest` asset (`market-lakehouse backtest`) replays those signals:
+
+- decide on the last trading day of each month, trade at the **next** day's close, so it
+  never acts on a price it couldn't have seen;
+- Buy adds a ticker, Trim drops it, Hold keeps it; held tickers get equal weights,
+  **capped at 25% each**, and the rest sits in BND;
+- every trade pays 5 bps.
+
+It compares three curves from the same start date: the rules (`signals`), buying SPY once
+and holding it (`benchmark`), and an equal-weight basket of the whole watchlist rebalanced
+monthly (`equal_weight`). The last one matters: if the rules only beat SPY because the
+watchlist holds NVDA, `equal_weight` beats it too. Settings live in `config/watchlist.yml`
+under `backtest:` and in `dbt/dbt_project.yml` (`trim_drawdown`).
+
+Honest limits: the watchlist was chosen today, so every backtest on it carries hindsight
+(survivorship) bias; there are no taxes, dividends are only in the adjusted prices, and the
+Sharpe ratio uses a 0% risk-free rate. Treat the numbers as a sanity check, not proof.
 
 ## How it runs
 
@@ -273,8 +306,9 @@ src/market_lakehouse/
   bronze.py                   landing -> raw_events (Delta, append-only)
   silver.py                   bronze -> typed tables with MERGE and conflict rules
   gold.py                     runs dbt
+  backtest.py                 replays gold_signals_daily monthly vs SPY -> gold backtest tables
   demo.py                     synthetic payloads for keyless runs and CI
-  cli.py                      market-lakehouse run | ingest | bronze | silver | gold | demo-data
+  cli.py                      market-lakehouse run | ingest | bronze | silver | gold | backtest | demo-data
 dbt/models/                   staging (silver views) and gold models, with data tests
 orchestration/definitions.py  Dagster assets, job and the weekday schedule
 docker-compose.yml            Postgres, SeaweedFS S3, Dagster webserver + daemon
@@ -287,9 +321,11 @@ tests/                        pytest on synthetic data, including a full dbt bui
 - [x] **Phase 1, server:** Ubuntu Server 26.04 on the MacBook Air, Wi-Fi, SSH, Docker
 - [x] **Phase 2, this pipeline:** sources → landing → bronze → silver → gold, tested on synthetic data
 - [x] **Phase 2b, live:** first real backfill on the Air and the weekday schedule turned on
-- [ ] **Phase 3, Databricks Free Edition:** push gold tables to the cloud workspace
-  (in progress: the `databricks_gold` asset uploads every gold table as Parquet to a Unity
-  Catalog volume after each run; set `DATABRICKS_HOST` and `DATABRICKS_TOKEN` in `.env`)
+- [x] **Phase 3, Databricks Free Edition:** the `databricks_gold` asset uploads every gold
+  table as Parquet to a Unity Catalog volume after each run (set `DATABRICKS_HOST` and
+  `DATABRICKS_TOKEN` in `.env`)
+- [ ] **Phase 3b, signals:** rule-based Buy/Hold/Trim signals and a monthly backtest
+  against SPY (in progress), then an ML model that has to beat them
 - [ ] **Phase 4, practice investing:** dollar-cost-averaging backtest and a paper portfolio scored against SPY
 - [ ] **Phase 5, CI/CD:** Forgejo + Forgejo Actions on the Air deploying a FastAPI dashboard
 - [ ] **Phase 6, weekly proposal:** a Sunday pull request with rule-based Buy/Hold/Trim

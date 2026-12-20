@@ -6,6 +6,14 @@ backfill_start: "2015-01-01"
 refetch_days: 5
 benchmark: SPY
 
+# Backtest of the Buy / Hold / Trim signals (gold_signals_daily). The signal thresholds
+# themselves are dbt vars in dbt/dbt_project.yml.
+backtest:
+  safe_asset: BND     # where money not in a Buy goes
+  max_weight: 0.25    # no single ticker above 25% of the portfolio
+  cost_bps: 5         # trading cost per trade, in basis points of the amount traded
+  ml_top_n: 4         # ML strategies hold at most this many of the best-scored tickers
+
 tickers:
   # Broad index funds: the benchmark and the "boring" core a DCA plan would buy.
   - SPY    # S&P 500

@@ -14,6 +14,13 @@ backtest:
   cost_bps: 5         # trading cost per trade, in basis points of the amount traded
   ml_top_n: 4         # ML strategies hold at most this many of the best-scored tickers
 
+# Weekly paper portfolio: proposals become pull requests in this private repo; merged
+# proposals are sent to the Alpaca PAPER account. The ML picks are listed as a shadow only.
+paper:
+  repo: ajesqueda/paper-portfolio
+  strategy: rules
+  min_trade_usd: 50   # skip rebalancing trades smaller than this
+
 tickers:
   # Broad index funds: the benchmark and the "boring" core a DCA plan would buy.
   - SPY    # S&P 500

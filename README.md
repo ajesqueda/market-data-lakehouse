@@ -135,6 +135,26 @@ data; they mostly memorize noise) and headline sentiment (only the last 30 days 
 kept, so there is no history to test it on yet). Honest direction models land around
 52-55%; a claim of 90% on stock direction almost always means the test set leaked.
 
+## Paper portfolio
+
+A weekly loop with a person in charge of every trade, on an **Alpaca paper** account
+(pretend money; `alpaca.py` refuses any endpoint but `https://paper-api.alpaca.markets`):
+
+1. **Sunday 6 PM CT**, the `paper_weekly_proposal` job reads the latest signals and the
+   paper account. On the first proposal of a month it writes `proposals/<date>.yml` and
+   opens a pull request in a private `paper-portfolio` repo: the orders, the reason for
+   each, the targets, and the ML picks as a shadow (listed, never traded). Other weeks it
+   only commits a short report.
+2. **The owner reviews**: merge to accept (editing the orders first is fine), or close.
+3. **Every 10 minutes** the `merged_proposals` sensor looks for a merged proposal, and
+   `paper_apply` checks it again (watchlist tickers only, no margin, 25% cap, at most 30
+   orders, not older than 7 days) before sending the orders and recording their ids in
+   `applied/<date>.yml`.
+4. **Each daily run**, `paper_snapshot` writes `gold_paper_account` and
+   `gold_paper_positions`, which go to Databricks with the other gold tables.
+
+Keys (`ALPACA_*`, `PAPER_GITHUB_TOKEN`) live only in `.env`; see `.env.example`.
+
 ## How it runs
 
 <p align="center">
@@ -336,6 +356,8 @@ src/market_lakehouse/
   gold.py                     runs dbt
   ml.py                       walk-forward scikit-learn models -> gold_ml_* tables
   backtest.py                 replays signals and ML picks monthly vs SPY -> gold backtest tables
+  paper.py                    weekly proposal PR -> guardrails -> Alpaca paper orders
+  alpaca.py, github_repo.py   paper-only broker client, minimal GitHub client
   demo.py                     synthetic payloads for keyless runs and CI
   cli.py                      market-lakehouse run | ingest | bronze | silver | gold | ml | backtest | demo-data
 dbt/models/                   staging (silver views) and gold models, with data tests
@@ -354,13 +376,13 @@ tests/                        pytest on synthetic data, including a full dbt bui
   table as Parquet to a Unity Catalog volume after each run (set `DATABRICKS_HOST` and
   `DATABRICKS_TOKEN` in `.env`)
 - [x] **Phase 3b, signals:** rule-based Buy/Hold/Trim signals and a monthly backtest against SPY
-- [ ] **Phase 3c, ML:** walk-forward models that have to beat the rules and equal weight
-  out of sample (in progress)
-- [ ] **Phase 4, practice investing:** dollar-cost-averaging backtest and a paper portfolio scored against SPY
+- [x] **Phase 3c, ML:** walk-forward models that have to beat the rules and equal weight
+  out of sample
+- [ ] **Phase 4, paper portfolio:** weekly proposal PR, merged proposals sent to Alpaca
+  paper, account tracked against SPY (in progress)
 - [ ] **Phase 5, CI/CD:** Forgejo + Forgejo Actions on the Air deploying a FastAPI dashboard
-- [ ] **Phase 6, weekly proposal:** a Sunday pull request with rule-based Buy/Hold/Trim
-  signals and an AI-written brief; I review it and merge into the paper portfolio. It
-  never places a real trade.
+- [ ] **Phase 6, AI brief:** an AI-written summary of the week (signals, ML shadow, macro,
+  headlines) added to each proposal. It never places a real trade.
 
 ## Disclaimer
 

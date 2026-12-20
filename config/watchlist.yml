@@ -19,7 +19,7 @@ backtest:
 paper:
   repo: ajesqueda/paper-portfolio
   strategy: rules
-  min_trade_usd: 50   # skip rebalancing trades smaller than this
+  min_trade_usd: 5    # skip rebalancing trades smaller than this (sized for a ~$1,000 account)
 
 tickers:
   # Broad index funds: the benchmark and the "boring" core a DCA plan would buy.

@@ -141,8 +141,8 @@ def render_pr_body(p: dict) -> str:
         f"Strategy **{p['strategy']}**, signals as of {p['as_of']}. "
         f"Paper account: equity ${acct['equity']:,.2f}, cash ${acct['cash']:,.2f}.",
         "",
-        "**Merge** to send these orders to the Alpaca *paper* account, edit "
-        f"`proposals/{p['created']}.yml` first to change them, or **close** to skip.",
+        "**Merge** to send these orders to the Alpaca *paper* account, edit the "
+        "proposal file in this pull request first to change them, or **close** to skip.",
         "",
         "| Ticker | Order | Amount | Target | Why |",
         "|---|---|---|---|---|",
@@ -231,9 +231,16 @@ def propose(settings: Settings, cfg: PaperConfig | None = None, today: date | No
     if not orders:
         repo.write(f"reports/{today}.md", body, f"report: week of {today}", main)
         return {"pull_request": "none", "orders": 0, "rebalance": rebalance}
-    branch = f"proposal/{today}"
+    # A second proposal on the same day (say, after a paper account reset) gets a suffix,
+    # so it never collides with an earlier branch or applied record.
+    pid, n = str(today), 1
+    while repo.read(f"proposals/{pid}.yml", main) is not None \
+            or repo.read(f"applied/{pid}.yml", main) is not None:
+        n += 1
+        pid = f"{today}-{n}"
+    branch = f"proposal/{pid}"
     repo.branch_from(branch, main)
-    repo.write(f"proposals/{today}.yml", yaml.safe_dump(proposal, sort_keys=False),
+    repo.write(f"proposals/{pid}.yml", yaml.safe_dump(proposal, sort_keys=False),
                f"proposal: week of {today}", branch)
     pr = repo.open_pr(branch, main, f"Paper proposal {today}: {len(orders)} orders", body)
     return {"pull_request": pr["html_url"], "orders": len(orders), "rebalance": rebalance}

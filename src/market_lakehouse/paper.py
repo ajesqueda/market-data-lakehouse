@@ -25,6 +25,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import duckdb
 import yaml
@@ -37,6 +38,11 @@ from .github_repo import Repo
 log = logging.getLogger(__name__)
 MAX_ORDERS = 30
 MAX_AGE_DAYS = 7
+TZ = ZoneInfo("America/Chicago")   # the owner's clock, not the container's UTC
+
+
+def local_today() -> date:
+    return datetime.now(TZ).date()
 
 
 @dataclass(frozen=True)
@@ -190,10 +196,16 @@ def _state(repo: Repo, branch: str) -> dict:
 def propose(settings: Settings, cfg: PaperConfig | None = None, today: date | None = None,
             broker: PaperBroker | None = None, repo: Repo | None = None) -> dict:
     cfg = cfg or PaperConfig.load()
-    today = today or date.today()
+    today = today or local_today()
     broker = broker or _broker(settings)
     repo = repo or Repo(cfg.repo, settings.paper_github_token)
     main = repo.default_branch()
+    waiting = [p["html_url"] for p in repo.pulls("open")
+               if p["head"]["ref"].startswith("proposal/")]
+    if waiting:
+        # One proposal at a time: never stack a second one on an unreviewed one.
+        return {"pull_request": "none", "orders": 0, "rebalance": False,
+                "skipped": f"still waiting on {waiting[0]}"}
     acct = broker.account()
     equity, cash = float(acct["equity"]), float(acct["cash"])
     positions = broker.positions()
@@ -208,8 +220,11 @@ def propose(settings: Settings, cfg: PaperConfig | None = None, today: date | No
         "created": today.isoformat(), "as_of": as_of.isoformat(), "strategy": cfg.strategy,
         "rebalance": rebalance, "account": {"equity": round(equity, 2), "cash": round(cash, 2)},
         "targets": {t: round(w, 4) for t, w in targets.items()},
-        "orders": [dict(o, reason=reasons.get(o["ticker"], "")) for o in orders],
-        "reasons": {t: reasons.get(t, "") for t in signals},
+        "orders": [dict(o, reason=(reasons.get(o["ticker"], "")
+                                   if o["ticker"] != cfg.bt.safe_asset else "safe asset"))
+                   for o in orders],
+        "reasons": {t: reasons.get(t, "") for t in signals}
+        | {cfg.bt.safe_asset: "safe asset: holds what isn't in a Buy/Hold name"},
         "shadow_ml": shadow,
     }
     body = render_pr_body(proposal)
@@ -228,7 +243,7 @@ def apply(settings: Settings, cfg: PaperConfig | None = None, today: date | None
           broker: PaperBroker | None = None, repo: Repo | None = None,
           watchlist: Watchlist | None = None) -> dict:
     cfg = cfg or PaperConfig.load()
-    today = today or date.today()
+    today = today or local_today()
     repo = repo or Repo(cfg.repo, settings.paper_github_token)
     main = repo.default_branch()
     merged = [p for p in repo.pulls("closed") if p.get("merged_at")
@@ -283,7 +298,7 @@ def snapshot(settings: Settings, broker: PaperBroker | None = None) -> dict:
         con.execute("""create table if not exists gold.gold_paper_account
                        (snapshot_date date primary key, equity double, cash double)""")
         con.execute("insert or replace into gold.gold_paper_account values (?, ?, ?)",
-                    [date.today(), float(acct["equity"]), float(acct["cash"])])
+                    [local_today(), float(acct["equity"]), float(acct["cash"])])
         con.execute("""create or replace table gold.gold_paper_positions
                        (ticker varchar, qty double, market_value double)""")
         for p in positions:

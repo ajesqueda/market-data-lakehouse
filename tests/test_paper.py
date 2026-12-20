@@ -214,3 +214,17 @@ def test_snapshot_appends_account_and_positions(warehouse):
     finally:
         con.close()
     assert paper.snapshot(warehouse) == {"skipped": "no Alpaca paper keys"}
+
+
+def test_a_second_proposal_on_the_same_day_gets_its_own_name(warehouse):
+    broker, repo = FakeBroker(), FakeRepo()
+    paper.propose(warehouse, CFG, date(2026, 12, 20), broker, repo)
+    repo.merge(repo.prs[0])
+    paper.apply(warehouse, CFG, date(2026, 12, 20), broker, repo, WL())
+    broker._positions = []                    # the paper account was reset
+    out = paper.propose(warehouse, CFG, date(2026, 12, 20), broker, repo)
+    assert out["orders"] == 2
+    assert repo.prs[-1]["head"]["ref"] == "proposal/2026-12-20-2"
+    repo.merge(repo.prs[-1])
+    assert paper.apply(warehouse, CFG, date(2026, 12, 20), broker, repo, WL())["applied"] \
+        == "2026-12-20-2"

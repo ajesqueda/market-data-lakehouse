@@ -118,7 +118,8 @@ class FakeRepo:
         return pr
 
     def pulls(self, state="closed", per_page=30):
-        return self.prs
+        merged = state == "closed"
+        return [p for p in self.prs if bool(p["merged_at"]) == merged]
 
     def merge(self, pr):
         head = pr["head"]["ref"]
@@ -156,6 +157,10 @@ def test_propose_then_merge_then_apply_sends_paper_orders_once(warehouse):
     assert proposal["targets"] == {"AAPL": 0.25, "BND": 0.75}
     assert proposal["shadow_ml"] == {"AAPL": 0.56}
     assert "Alpaca *paper*" in repo.prs[0]["body"]
+    assert proposal["reasons"]["BND"].startswith("safe asset")
+    # A second run while the first proposal waits for review opens nothing new.
+    again = paper.propose(warehouse, CFG, date(2026, 12, 21), broker, repo)
+    assert again["skipped"].startswith("still waiting") and len(repo.prs) == 1
 
     # Nothing is sent before the owner merges.
     assert paper.apply(warehouse, CFG, date(2026, 12, 20), broker, repo, WL())["applied"] \

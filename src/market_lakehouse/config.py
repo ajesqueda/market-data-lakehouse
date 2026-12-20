@@ -67,6 +67,10 @@ class Settings:
     databricks_host: str = ""
     databricks_token: str = field(repr=False, default="")
     databricks_volume: str = "/Volumes/workspace/markets/from_airlab"
+    alpaca_key_id: str = field(repr=False, default="")
+    alpaca_secret: str = field(repr=False, default="")
+    alpaca_base_url: str = "https://paper-api.alpaca.markets"
+    paper_github_token: str = field(repr=False, default="")
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -90,6 +94,11 @@ class Settings:
             databricks_token=os.environ.get("DATABRICKS_TOKEN", ""),
             databricks_volume=os.environ.get(
                 "DATABRICKS_VOLUME", "/Volumes/workspace/markets/from_airlab"),
+            alpaca_key_id=os.environ.get("ALPACA_API_KEY_ID", ""),
+            alpaca_secret=os.environ.get("ALPACA_API_SECRET_KEY", ""),
+            alpaca_base_url=os.environ.get("ALPACA_BASE_URL",
+                                           "https://paper-api.alpaca.markets"),
+            paper_github_token=os.environ.get("PAPER_GITHUB_TOKEN", ""),
         )
 
     def table_uri(self, layer: str, name: str) -> str:

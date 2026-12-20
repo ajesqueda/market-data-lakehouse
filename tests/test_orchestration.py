@@ -8,6 +8,11 @@ def test_definitions_load_with_schedule_and_lineage():
 
     job = defs.resolve_job_def("market_daily")
     assert job is not None
-    [schedule] = defs.schedules
-    assert schedule.cron_schedule == "30 18 * * 1-5"
-    assert schedule.execution_timezone == "America/Chicago"
+    daily, weekly = defs.schedules
+    assert daily.cron_schedule == "30 18 * * 1-5"
+    assert daily.execution_timezone == "America/Chicago"
+    assert weekly.cron_schedule == "0 18 * * 0"
+    # The daily job never proposes or trades.
+    daily_assets = {k.to_user_string() for k in job.asset_layer.executable_asset_keys}
+    assert "paper_snapshot" in daily_assets
+    assert not {"paper_proposal", "paper_apply"} & daily_assets

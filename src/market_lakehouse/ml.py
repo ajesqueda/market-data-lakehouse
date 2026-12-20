@@ -152,11 +152,12 @@ def score(prob: np.ndarray, y: np.ndarray, excess: np.ndarray) -> dict:
     return out
 
 
-def latest(predictions: list[dict]) -> list[dict]:
+def latest(predictions: list[dict], exclude: frozenset[str] = frozenset()) -> list[dict]:
+    """Newest score per ticker and model, ranked; `exclude` drops non-candidates (BND)."""
     if not predictions:
         return []
     last = max(r["trade_date"] for r in predictions)
-    rows = [r for r in predictions if r["trade_date"] == last]
+    rows = [r for r in predictions if r["trade_date"] == last and r["ticker"] not in exclude]
     out = []
     for name in MODELS:
         ranked = sorted((r for r in rows if r["model"] == name),
@@ -184,15 +185,19 @@ LATEST_SCHEMA = pa.schema([("model", pa.string()), ("rank", pa.int32()),
                            ("as_of", pa.date32())])
 
 
-def run(settings: Settings, cfg: MLConfig | None = None) -> dict:
+def run(settings: Settings, cfg: MLConfig | None = None, safe_asset: str | None = None) -> dict:
     cfg = cfg or MLConfig()
+    if safe_asset is None:
+        from .backtest import BacktestConfig
+        safe_asset = BacktestConfig.load().safe_asset
     con = duckdb.connect(str(settings.warehouse_path))
     try:
         ds = load(con)
         predictions, metrics = walk_forward(ds, cfg)
         _write(con, "gold_ml_predictions", predictions, PRED_SCHEMA)
         _write(con, "gold_ml_metrics", metrics, METRIC_SCHEMA)
-        _write(con, "gold_ml_latest", latest(predictions), LATEST_SCHEMA)
+        _write(con, "gold_ml_latest", latest(predictions, frozenset({safe_asset})),
+               LATEST_SCHEMA)
     finally:
         con.close()
     out: dict = {"predictions": len(predictions), "test_years": len(metrics) // len(MODELS)}

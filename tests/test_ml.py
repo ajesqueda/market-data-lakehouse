@@ -84,7 +84,7 @@ def warehouse(settings, watchlist):
 
 
 def test_ml_and_backtest_end_to_end(warehouse):
-    meta = ml.run(warehouse, MLConfig(min_train_years=2))
+    meta = ml.run(warehouse, MLConfig(min_train_years=2), safe_asset="BND")
     assert meta["predictions"] > 0
     bt = backtest.run(warehouse, backtest.BacktestConfig(benchmark="SPY", safe_asset="BND"))
     assert "ml_ensemble_cagr" in bt
@@ -101,5 +101,8 @@ def test_ml_and_backtest_end_to_end(warehouse):
         ranks = con.execute("select model, count(*) from gold.gold_ml_latest group by 1"
                             ).fetchall()
         assert {m for m, _ in ranks} == set(ml.MODELS)
+        # BND is where idle money goes, not a pick, so it isn't ranked.
+        assert con.execute("select count(*) from gold.gold_ml_latest where ticker = 'BND'"
+                           ).fetchone()[0] == 0
     finally:
         con.close()

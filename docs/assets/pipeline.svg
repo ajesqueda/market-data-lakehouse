@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 400" width="1180" height="400" role="img" aria-label="Five free sources land as JSON, append to a bronze Delta table, merge into four silver tables, and dbt builds six gold tables in DuckDB">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 400" width="1180" height="400" role="img" aria-label="Five free sources land as JSON, append to a bronze Delta table, merge into four silver tables, and dbt builds seven gold tables in DuckDB">
 <style>.node { opacity: 0; animation: in .6s ease-out forwards; } @keyframes in { to { opacity: 1; } } .flow { stroke-dasharray: 5 7; animation: dash 1.4s linear infinite; } @keyframes dash { to { stroke-dashoffset: -24; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; opacity: 1 !important; } .flow { stroke-dasharray: none !important; } .bar { transform: scaleX(1) !important; } }</style>
 <rect width="1180" height="400" rx="14" fill="#0d1117"/>
@@ -18,11 +18,12 @@
 <path class="flow" d="M650,190.0 C665.0,190.0 665.0,250.33333333333334 680,250.33333333333334" fill="none" stroke="#c0c7d0" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.30s"/>
 <path class="flow" d="M650,190.0 C665.0,190.0 665.0,329.0 680,329.0" fill="none" stroke="#c0c7d0" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.40s"/>
 <path class="flow" d="M870,93.0 C885.0,93.0 885.0,75.0 900,75.0" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.60s"/>
-<path class="flow" d="M870,93.0 C885.0,93.0 885.0,129.8 900,129.8" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.70s"/>
-<path class="flow" d="M870,171.66666666666669 C885.0,171.66666666666669 885.0,184.6 900,184.6" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.80s"/>
-<path class="flow" d="M870,250.33333333333334 C885.0,250.33333333333334 885.0,239.39999999999998 900,239.39999999999998" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.90s"/>
-<path class="flow" d="M870,329.0 C885.0,329.0 885.0,294.2 900,294.2" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:2.00s"/>
-<path class="flow" d="M870,93.0 C885.0,93.0 885.0,349.0 900,349.0" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:2.10s"/>
+<path class="flow" d="M870,93.0 C885.0,93.0 885.0,120.66666666666666 900,120.66666666666666" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.70s"/>
+<path class="flow" d="M870,171.66666666666669 C885.0,171.66666666666669 885.0,166.33333333333331 900,166.33333333333331" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.80s"/>
+<path class="flow" d="M870,250.33333333333334 C885.0,250.33333333333334 885.0,212.0 900,212.0" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:1.90s"/>
+<path class="flow" d="M870,329.0 C885.0,329.0 885.0,257.66666666666663 900,257.66666666666663" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:2.00s"/>
+<path class="flow" d="M870,93.0 C885.0,93.0 885.0,303.3333333333333 900,303.3333333333333" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:2.10s"/>
+<path class="flow" d="M870,93.0 C885.0,93.0 885.0,349.0 900,349.0" fill="none" stroke="#e3b341" stroke-width="1.6" stroke-opacity="0.75" style="animation-delay:2.20s"/>
 <g class="node" style="animation-delay:0.00s">
 <rect x="20" y="52.0" width="190" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
 <rect x="20" y="52.0" width="4" height="46" rx="2" fill="#58a6ff"/>
@@ -96,33 +97,39 @@
 <text x="914" y="88.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">returns, SMA, vol, drawdown</text>
 </g>
 <g class="node" style="animation-delay:1.80s">
-<rect x="900" y="106.8" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
-<rect x="900" y="106.8" width="4" height="46" rx="2" fill="#e3b341"/>
-<text x="914" y="126.8" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_ticker_snapshot</text>
-<text x="914" y="142.8" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">trend vs SPY</text>
+<rect x="900" y="97.66666666666666" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="97.66666666666666" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="117.66666666666666" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_ticker_snapshot</text>
+<text x="914" y="133.66666666666666" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">trend vs SPY</text>
 </g>
 <g class="node" style="animation-delay:1.90s">
-<rect x="900" y="161.6" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
-<rect x="900" y="161.6" width="4" height="46" rx="2" fill="#e3b341"/>
-<text x="914" y="181.6" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_macro_monthly</text>
-<text x="914" y="197.6" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">CPI YoY, yield curve</text>
+<rect x="900" y="143.33333333333331" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="143.33333333333331" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="163.33333333333331" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_macro_monthly</text>
+<text x="914" y="179.33333333333331" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">CPI YoY, yield curve</text>
 </g>
 <g class="node" style="animation-delay:2.00s">
-<rect x="900" y="216.39999999999998" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
-<rect x="900" y="216.39999999999998" width="4" height="46" rx="2" fill="#e3b341"/>
-<text x="914" y="236.39999999999998" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_fundamentals_annual</text>
-<text x="914" y="252.39999999999998" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">growth, margins, ROE</text>
+<rect x="900" y="189.0" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="189.0" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="209.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_fundamentals_annual</text>
+<text x="914" y="225.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">growth, margins, ROE</text>
 </g>
 <g class="node" style="animation-delay:2.10s">
-<rect x="900" y="271.2" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
-<rect x="900" y="271.2" width="4" height="46" rx="2" fill="#e3b341"/>
-<text x="914" y="291.2" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_news_recent</text>
-<text x="914" y="307.2" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">last 30 days</text>
+<rect x="900" y="234.66666666666666" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="234.66666666666666" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="254.66666666666666" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_news_recent</text>
+<text x="914" y="270.66666666666663" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">last 30 days</text>
 </g>
 <g class="node" style="animation-delay:2.20s">
+<rect x="900" y="280.3333333333333" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
+<rect x="900" y="280.3333333333333" width="4" height="46" rx="2" fill="#e3b341"/>
+<text x="914" y="300.3333333333333" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_signals_daily</text>
+<text x="914" y="316.3333333333333" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">Buy / Hold / Trim + reason</text>
+</g>
+<g class="node" style="animation-delay:2.30s">
 <rect x="900" y="326.0" width="260" height="46" rx="9" fill="#161b22" stroke="#30363d"/>
 <rect x="900" y="326.0" width="4" height="46" rx="2" fill="#e3b341"/>
-<text x="914" y="346.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_signals_daily</text>
-<text x="914" y="362.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">Buy / Hold / Trim + reason</text>
+<text x="914" y="346.0" fill="#e6edf3" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">gold_ml_features</text>
+<text x="914" y="362.0" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11">point-in-time features + label</text>
 </g>
 </svg>

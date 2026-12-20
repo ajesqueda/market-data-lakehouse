@@ -50,6 +50,8 @@ The gold layer is built for the questions a new investor actually asks:
 | Do simple trend rules say Buy, Hold or Trim today, and why? | `gold_signals_daily` |
 | Would following those rules have beaten just holding SPY? | `gold_backtest_summary` |
 | What would the rules hold right now? | `gold_strategy_targets` |
+| Can a model tell which tickers will beat SPY next month, out of sample? | `gold_ml_metrics` |
+| What are the model's latest odds per ticker? | `gold_ml_latest` |
 
 <details>
 <summary><b>Example output</b> (synthetic demo data, not real prices)</summary>
@@ -106,6 +108,32 @@ under `backtest:` and in `dbt/dbt_project.yml` (`trim_drawdown`).
 Honest limits: the watchlist was chosen today, so every backtest on it carries hindsight
 (survivorship) bias; there are no taxes, dividends are only in the adjusted prices, and the
 Sharpe ratio uses a 0% risk-free rate. Treat the numbers as a sanity check, not proof.
+
+### Walk-forward ML
+
+`gold_ml_features` holds, per ticker and day, only what was knowable that evening: log
+returns over 1 week to 1 year, return relative to SPY, distance from the 50/200-day
+averages, volatility, fall from the 1-year high, and last month's yield curve, VIX and
+fed funds rate. The label is whether the ticker **beat SPY over the next 21 trading days**.
+
+The `ml_walk_forward` asset (`market-lakehouse ml`) trains once per test year on rows whose
+label was already known before that year started, minus a 5-day embargo, then scores the
+whole year. So every score is out of sample. Three models, all CPU and small:
+
+- `logistic`: standardized, strongly regularized logistic regression (the baseline)
+- `gbm`: shallow histogram gradient boosting
+- `ensemble`: the average of the two
+
+`gold_ml_metrics` reports AUC (0.5 = coin flip), accuracy and the forward excess return of
+the top third of scores minus the bottom third, per year. The backtest adds `ml_logistic`,
+`ml_gbm` and `ml_ensemble` strategies: each month hold the top 4 tickers with better-than-
+even odds (25% cap, rest in BND, same costs). When ML scores exist, every strategy starts on
+the first out-of-sample day so all curves cover the same years.
+
+Skipped on purpose: an LSTM or transformer (a dozen tickers and ~11 years is far too little
+data; they mostly memorize noise) and headline sentiment (only the last 30 days of news are
+kept, so there is no history to test it on yet). Honest direction models land around
+52-55%; a claim of 90% on stock direction almost always means the test set leaked.
 
 ## How it runs
 
@@ -306,9 +334,10 @@ src/market_lakehouse/
   bronze.py                   landing -> raw_events (Delta, append-only)
   silver.py                   bronze -> typed tables with MERGE and conflict rules
   gold.py                     runs dbt
-  backtest.py                 replays gold_signals_daily monthly vs SPY -> gold backtest tables
+  ml.py                       walk-forward scikit-learn models -> gold_ml_* tables
+  backtest.py                 replays signals and ML picks monthly vs SPY -> gold backtest tables
   demo.py                     synthetic payloads for keyless runs and CI
-  cli.py                      market-lakehouse run | ingest | bronze | silver | gold | backtest | demo-data
+  cli.py                      market-lakehouse run | ingest | bronze | silver | gold | ml | backtest | demo-data
 dbt/models/                   staging (silver views) and gold models, with data tests
 orchestration/definitions.py  Dagster assets, job and the weekday schedule
 docker-compose.yml            Postgres, SeaweedFS S3, Dagster webserver + daemon
@@ -324,8 +353,9 @@ tests/                        pytest on synthetic data, including a full dbt bui
 - [x] **Phase 3, Databricks Free Edition:** the `databricks_gold` asset uploads every gold
   table as Parquet to a Unity Catalog volume after each run (set `DATABRICKS_HOST` and
   `DATABRICKS_TOKEN` in `.env`)
-- [ ] **Phase 3b, signals:** rule-based Buy/Hold/Trim signals and a monthly backtest
-  against SPY (in progress), then an ML model that has to beat them
+- [x] **Phase 3b, signals:** rule-based Buy/Hold/Trim signals and a monthly backtest against SPY
+- [ ] **Phase 3c, ML:** walk-forward models that have to beat the rules and equal weight
+  out of sample (in progress)
 - [ ] **Phase 4, practice investing:** dollar-cost-averaging backtest and a paper portfolio scored against SPY
 - [ ] **Phase 5, CI/CD:** Forgejo + Forgejo Actions on the Air deploying a FastAPI dashboard
 - [ ] **Phase 6, weekly proposal:** a Sunday pull request with rule-based Buy/Hold/Trim

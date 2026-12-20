@@ -19,6 +19,23 @@ models:
           - accepted_values:
               arguments:
                 values: ["uptrend", "downtrend", "mixed", "not enough history"]
+  - name: gold_signals_daily
+    description: Buy / Hold / Trim per ticker and day from trend, momentum and drawdown rules.
+    columns:
+      - name: ticker
+        tests: [not_null]
+      - name: signal
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["buy", "hold", "trim", "no signal"]
+  - name: gold_ml_features
+    description: Point-in-time features and the forward label (beat the benchmark) for the ML models.
+    columns:
+      - name: ticker
+        tests: [not_null]
+      - name: trade_date
+        tests: [not_null]
   - name: gold_macro_monthly
     columns:
       - name: month

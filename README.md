@@ -27,6 +27,7 @@ yield curve, inflation and 10-K growth.
 <p align="center">
   <a href="#what-it-answers">What it answers</a> ·
   <a href="#how-it-runs">How it runs</a> ·
+  <a href="#signals-and-backtest">Signals</a> ·
   <a href="#the-medallion">The medallion</a> ·
   <a href="#data-sources">Data sources</a> ·
   <a href="#try-it-in-2-minutes">Try it</a> ·
@@ -46,6 +47,11 @@ The gold layer is built for the questions a new investor actually asks:
 | Is the yield curve inverted? Is inflation cooling? | `gold_macro_monthly` |
 | Is the company growing revenue, and how profitable is it? | `gold_fundamentals_annual` |
 | What did the Fed, SEC, BLS and BEA announce this month? | `gold_news_recent` |
+| Do simple trend rules say Buy, Hold or Trim today, and why? | `gold_signals_daily` |
+| Would following those rules have beaten just holding SPY? | `gold_backtest_summary` |
+| What would the rules hold right now? | `gold_strategy_targets` |
+| Can a model tell which tickers will beat SPY next month, out of sample? | `gold_ml_metrics` |
+| What are the model's latest odds per ticker? | `gold_ml_latest` |
 
 <details>
 <summary><b>Example output</b> (synthetic demo data, not real prices)</summary>
@@ -73,6 +79,61 @@ average, **downtrend** when both are below, otherwise **mixed**. These are descr
 of the past, not predictions.
 
 </details>
+
+## Signals and backtest
+
+`gold_signals_daily` gives every ticker a signal each day, from rules simple enough to
+check by hand:
+
+| Signal | Rule |
+|--------|------|
+| **Trim** | price below its 200-day average, or more than 20% below its 1-year high |
+| **Buy** | 50-day average above the 200-day (uptrend) and a positive 3-month return |
+| **Hold** | anything else: keep what you have, add nothing |
+
+The `signals_backtest` asset (`market-lakehouse backtest`) replays those signals:
+
+- decide on the last trading day of each month, trade at the **next** day's close, so it
+  never acts on a price it couldn't have seen;
+- Buy adds a ticker, Trim drops it, Hold keeps it; held tickers get equal weights,
+  **capped at 25% each**, and the rest sits in BND;
+- every trade pays 5 bps.
+
+It compares three curves from the same start date: the rules (`signals`), buying SPY once
+and holding it (`benchmark`), and an equal-weight basket of the whole watchlist rebalanced
+monthly (`equal_weight`). The last one matters: if the rules only beat SPY because the
+watchlist holds NVDA, `equal_weight` beats it too. Settings live in `config/watchlist.yml`
+under `backtest:` and in `dbt/dbt_project.yml` (`trim_drawdown`).
+
+Honest limits: the watchlist was chosen today, so every backtest on it carries hindsight
+(survivorship) bias; there are no taxes, dividends are only in the adjusted prices, and the
+Sharpe ratio uses a 0% risk-free rate. Treat the numbers as a sanity check, not proof.
+
+### Walk-forward ML
+
+`gold_ml_features` holds, per ticker and day, only what was knowable that evening: log
+returns over 1 week to 1 year, return relative to SPY, distance from the 50/200-day
+averages, volatility, fall from the 1-year high, and last month's yield curve, VIX and
+fed funds rate. The label is whether the ticker **beat SPY over the next 21 trading days**.
+
+The `ml_walk_forward` asset (`market-lakehouse ml`) trains once per test year on rows whose
+label was already known before that year started, minus a 5-day embargo, then scores the
+whole year. So every score is out of sample. Three models, all CPU and small:
+
+- `logistic`: standardized, strongly regularized logistic regression (the baseline)
+- `gbm`: shallow histogram gradient boosting
+- `ensemble`: the average of the two
+
+`gold_ml_metrics` reports AUC (0.5 = coin flip), accuracy and the forward excess return of
+the top third of scores minus the bottom third, per year. The backtest adds `ml_logistic`,
+`ml_gbm` and `ml_ensemble` strategies: each month hold the top 4 tickers with better-than-
+even odds (25% cap, rest in BND, same costs). When ML scores exist, every strategy starts on
+the first out-of-sample day so all curves cover the same years.
+
+Skipped on purpose: an LSTM or transformer (a dozen tickers and ~11 years is far too little
+data; they mostly memorize noise) and headline sentiment (only the last 30 days of news are
+kept, so there is no history to test it on yet). Honest direction models land around
+52-55%; a claim of 90% on stock direction almost always means the test set leaked.
 
 ## How it runs
 
@@ -273,8 +334,10 @@ src/market_lakehouse/
   bronze.py                   landing -> raw_events (Delta, append-only)
   silver.py                   bronze -> typed tables with MERGE and conflict rules
   gold.py                     runs dbt
+  ml.py                       walk-forward scikit-learn models -> gold_ml_* tables
+  backtest.py                 replays signals and ML picks monthly vs SPY -> gold backtest tables
   demo.py                     synthetic payloads for keyless runs and CI
-  cli.py                      market-lakehouse run | ingest | bronze | silver | gold | demo-data
+  cli.py                      market-lakehouse run | ingest | bronze | silver | gold | ml | backtest | demo-data
 dbt/models/                   staging (silver views) and gold models, with data tests
 orchestration/definitions.py  Dagster assets, job and the weekday schedule
 docker-compose.yml            Postgres, SeaweedFS S3, Dagster webserver + daemon
@@ -287,9 +350,12 @@ tests/                        pytest on synthetic data, including a full dbt bui
 - [x] **Phase 1, server:** Ubuntu Server 26.04 on the MacBook Air, Wi-Fi, SSH, Docker
 - [x] **Phase 2, this pipeline:** sources → landing → bronze → silver → gold, tested on synthetic data
 - [x] **Phase 2b, live:** first real backfill on the Air and the weekday schedule turned on
-- [ ] **Phase 3, Databricks Free Edition:** push gold tables to the cloud workspace
-  (in progress: the `databricks_gold` asset uploads every gold table as Parquet to a Unity
-  Catalog volume after each run; set `DATABRICKS_HOST` and `DATABRICKS_TOKEN` in `.env`)
+- [x] **Phase 3, Databricks Free Edition:** the `databricks_gold` asset uploads every gold
+  table as Parquet to a Unity Catalog volume after each run (set `DATABRICKS_HOST` and
+  `DATABRICKS_TOKEN` in `.env`)
+- [x] **Phase 3b, signals:** rule-based Buy/Hold/Trim signals and a monthly backtest against SPY
+- [ ] **Phase 3c, ML:** walk-forward models that have to beat the rules and equal weight
+  out of sample (in progress)
 - [ ] **Phase 4, practice investing:** dollar-cost-averaging backtest and a paper portfolio scored against SPY
 - [ ] **Phase 5, CI/CD:** Forgejo + Forgejo Actions on the Air deploying a FastAPI dashboard
 - [ ] **Phase 6, weekly proposal:** a Sunday pull request with rule-based Buy/Hold/Trim

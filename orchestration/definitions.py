@@ -11,15 +11,22 @@ retries, history and a lineage graph without owning any pipeline logic.
 # the `context` parameter.
 from dagster import (
     AssetExecutionContext,
+    AssetSelection,
+    DefaultScheduleStatus,
+    DefaultSensorStatus,
     Definitions,
     MaterializeResult,
     RetryPolicy,
+    RunRequest,
     ScheduleDefinition,
+    SensorEvaluationContext,
+    SkipReason,
     asset,
     define_asset_job,
+    sensor,
 )
 
-from market_lakehouse import backtest, bronze, gold, ingest, ml, publish, silver
+from market_lakehouse import backtest, bronze, gold, ingest, ml, paper, publish, silver
 from market_lakehouse.config import Settings, Watchlist
 from market_lakehouse.state import State
 
@@ -100,23 +107,74 @@ def signals_backtest() -> MaterializeResult:
     return MaterializeResult(metadata=backtest.run(Settings.from_env()))
 
 
-@asset(group_name="publish", deps=[signals_backtest], retry_policy=RETRY,
+@asset(group_name="paper", deps=[signals_backtest],
+       description="Alpaca PAPER account value and positions -> gold tables")
+def paper_snapshot() -> MaterializeResult:
+    return MaterializeResult(metadata=paper.snapshot(Settings.from_env()))
+
+
+@asset(group_name="paper", deps=[signals_backtest],
+       description="Weekly proposal: a pull request in the private paper-portfolio repo")
+def paper_proposal() -> MaterializeResult:
+    return MaterializeResult(metadata=paper.propose(Settings.from_env()))
+
+
+@asset(group_name="paper",
+       description="Send merged proposals to Alpaca PAPER after the guardrail checks")
+def paper_apply() -> MaterializeResult:
+    return MaterializeResult(metadata=paper.apply(Settings.from_env()))
+
+
+@asset(group_name="publish", deps=[signals_backtest, paper_snapshot], retry_policy=RETRY,
        description="Gold tables as Parquet -> Databricks Unity Catalog volume")
 def databricks_gold() -> MaterializeResult:
     return MaterializeResult(metadata=publish.publish_gold(Settings.from_env()))
 
 
-daily_job = define_asset_job("market_daily", selection="*")
+# The daily job never proposes or trades; those two run on their own triggers.
+daily_job = define_asset_job(
+    "market_daily",
+    selection=AssetSelection.all() - AssetSelection.assets(paper_proposal, paper_apply))
+proposal_job = define_asset_job("paper_weekly_proposal",
+                                selection=AssetSelection.assets(paper_proposal))
+apply_job = define_asset_job("paper_apply_merged", selection=AssetSelection.assets(paper_apply))
+
+
+@sensor(job=apply_job, minimum_interval_seconds=600,
+        default_status=DefaultSensorStatus.RUNNING)
+def merged_proposals(context: SensorEvaluationContext):
+    """Every 10 minutes: has a proposal been merged that isn't applied yet?"""
+    settings = Settings.from_env()
+    if not settings.paper_github_token:
+        return SkipReason("no PAPER_GITHUB_TOKEN")
+    from market_lakehouse.github_repo import Repo
+
+    repo = Repo(paper.PaperConfig.load().repo, settings.paper_github_token)
+    main = repo.default_branch()
+    for pr in repo.pulls("closed", per_page=10):
+        ref = pr["head"]["ref"]
+        if pr.get("merged_at") and ref.startswith("proposal/") \
+                and repo.read(f"applied/{ref.split('/', 1)[1]}.yml", main) is None:
+            return RunRequest(run_key=f"apply-{ref}")
+    return SkipReason("no newly merged proposal")
+
 
 defs = Definitions(
     assets=[landing_prices, landing_macro, landing_fundamentals, landing_news,
             bronze_raw_events, silver_tables, gold_dbt_build, ml_walk_forward, signals_backtest,
-            databricks_gold],
-    jobs=[daily_job],
+            paper_snapshot, paper_proposal, paper_apply, databricks_gold],
+    jobs=[daily_job, proposal_job, apply_job],
+    sensors=[merged_proposals],
     schedules=[ScheduleDefinition(
         job=daily_job,
         # Weekdays at 6:30 PM Central, after the close and the vendors' end-of-day update.
         cron_schedule="30 18 * * 1-5",
         execution_timezone="America/Chicago",
+    ), ScheduleDefinition(
+        job=proposal_job,
+        # Sundays 6 PM Central: Friday's signals, reviewed before Monday's open.
+        cron_schedule="0 18 * * 0",
+        execution_timezone="America/Chicago",
+        default_status=DefaultScheduleStatus.RUNNING,
     )],
 )

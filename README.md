@@ -135,6 +135,22 @@ data; they mostly memorize noise) and headline sentiment (only the last 30 days 
 kept, so there is no history to test it on yet). Honest direction models land around
 52-55%; a claim of 90% on stock direction almost always means the test set leaked.
 
+### Fair test: no hindsight stock picks
+
+`market-lakehouse fair-test --out DIR` reruns the same rules and the same ML on lists that
+could have been chosen at the time, and writes `DIR/result.json`:
+
+- **S&P 500 as it was**: every member on each decision day since late 2016, including
+  companies later acquired, dropped or failed. Compared with equal weight, SPY and RSP.
+- **Random watchlists**: the watchlist's funds plus random day-one members instead of the
+  hand-picked stocks, 500 times.
+- **Sector funds since 1999**: covers the 2000-02 and 2008 crashes.
+
+Membership comes from [fja05680/sp500](https://github.com/fja05680/sp500) (MIT, pinned
+commit), stock prices from Alpaca's free market data, sector funds from Tiingo. It is a
+side study: it never touches the live tables, the watchlist or the paper portfolio. When a
+company fails, exchange prices stop at the last trade, so the test books the rest as a loss.
+
 ## Paper portfolio
 
 A weekly loop with a person in charge of every trade, on an **Alpaca paper** account

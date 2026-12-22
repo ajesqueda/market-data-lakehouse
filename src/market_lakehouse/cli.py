@@ -3,6 +3,7 @@
     market-lakehouse run                 ingest -> bronze -> silver -> gold -> ml -> backtest
     market-lakehouse ingest --only prices,macro
     market-lakehouse demo-data           synthetic landing files, no API keys needed
+    market-lakehouse fair-test --out DIR rules and ML on the S&P 500 as it was (side study)
     market-lakehouse bronze | silver [--full-refresh] | gold | ml | backtest
 """
 
@@ -11,8 +12,9 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from pathlib import Path
 
-from . import backtest, bronze, demo, gold, ingest, ml, silver
+from . import backtest, bronze, demo, fairtest, gold, ingest, ml, silver
 from .config import Settings, Watchlist
 
 
@@ -29,6 +31,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("gold", help="dbt build: silver -> gold")
     sub.add_parser("ml", help="walk-forward ML scores (beat the benchmark?)")
     sub.add_parser("backtest", help="replay the signals vs the benchmark")
+    p_fair = sub.add_parser("fair-test", help="rules and ML without hindsight stock picks")
+    p_fair.add_argument("--out", type=Path, required=True, help="its own folder, not the live one")
+    p_fair.add_argument("--draws", type=int, default=500, help="random watchlists to try")
     p_run = sub.add_parser("run", help="the whole pipeline")
     p_run.add_argument("--demo", action="store_true", help="use synthetic data, not APIs")
     args = parser.parse_args(argv)
@@ -36,6 +41,10 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings, wl = Settings.from_env(), Watchlist.load()
 
+    if args.command == "fair-test":
+        fairtest.run(settings, args.out, wl, draws=args.draws)
+        print(f"fair test: {args.out / 'result.json'}")
+        return 0
     if args.command in ("ingest", "run") and not getattr(args, "demo", False):
         only = tuple(s.strip() for s in getattr(args, "only", ",".join(ingest.SOURCES)).split(","))
         result = ingest.ingest(settings, wl, only)

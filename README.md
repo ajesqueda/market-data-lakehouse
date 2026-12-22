@@ -144,12 +144,13 @@ A weekly loop with a person in charge of every trade, on an **Alpaca paper** acc
    paper account. On the first proposal of a month it writes `proposals/<date>.yml` and
    opens a pull request in a private `paper-portfolio` repo: the orders, the reason for
    each, the targets, and the ML picks as a shadow (listed, never traded). Other weeks it
-   only commits a short report.
+   only commits a short report. With `strategy: mix` (the current setting) it holds the
+   fixed weights in that repo's `mix.yml` instead, rebalanced yearly or when they change.
 2. **The owner reviews**: merge to accept (editing the orders first is fine), or close.
 3. **Every 10 minutes** the `merged_proposals` sensor looks for a merged proposal, and
-   `paper_apply` checks it again (watchlist tickers only, no margin, 25% cap, at most 30
-   orders, not older than 7 days) before sending the orders and recording their ids in
-   `applied/<date>.yml`.
+   `paper_apply` checks it again (watchlist or mix tickers only, no margin, a cap per
+   ticker, at most 30 orders, not older than 7 days) before sending the orders and
+   recording their ids in `applied/<date>.yml`. Buys wait until the sells have filled.
 4. **Each daily run**, `paper_snapshot` writes `gold_paper_account` and
    `gold_paper_positions`, which go to Databricks with the other gold tables.
 

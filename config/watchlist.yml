@@ -18,7 +18,9 @@ backtest:
 # proposals are sent to the Alpaca PAPER account. The ML picks are listed as a shadow only.
 paper:
   repo: ajesqueda/paper-portfolio
-  strategy: rules
+  # rules: the Buy/Hold/Trim signals, monthly. mix: the fixed weights in mix.yml of that
+  # repo, rebalanced once a year.
+  strategy: mix
   min_trade_usd: 5    # skip rebalancing trades smaller than this (sized for a ~$1,000 account)
 
 tickers:

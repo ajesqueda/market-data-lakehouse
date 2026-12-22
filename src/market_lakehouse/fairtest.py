@@ -48,6 +48,12 @@ MODELS_NEEDED = ["stg_prices", "stg_macro", "gold_price_features", "gold_signals
                  "gold_macro_monthly", "gold_ml_features"]
 MAX_GAP = timedelta(days=20)       # a longer hole means another company or a relisting
 FAILED_BELOW = 0.2                 # last price under 20% of its 1-year high: assume a wipeout
+# Vendor price breaks found by reading every one-day move above +100% or below -60%.
+# Spin-off days adjusted wrongly: treat that day's return as zero.
+BAD_ADJUSTMENTS = {"APTV": date(2017, 12, 5), "RTX": date(2020, 4, 3),
+                   "TGNA@201706": date(2017, 6, 1)}
+# Bankruptcy exits: the old shares were cancelled and the symbol went to new ones.
+CANCELLED = {"CHK@201803": date(2021, 2, 10), "MNK@201707": date(2022, 10, 27)}
 BROAD_TOP_N = 50                   # ML picks when a 4-stock portfolio is too narrow
 
 
@@ -84,6 +90,25 @@ def clean_series(series: dict[date, float], member: Member, last_day: date,
             if after:
                 out[after] = 1e-9
     return out
+
+
+def repair(prices: Prices, members: list[Member]) -> Prices:
+    """Undo known vendor breaks, and stop acquired companies soon after they left."""
+    out = dict(prices)
+    for m in members:
+        if m.reason == "acquired" and m.id in out:
+            stop = m.end + timedelta(days=30)      # later prices are a reused symbol
+            out[m.id] = {d: px for d, px in out[m.id].items() if d <= stop}
+    for key, day in BAD_ADJUSTMENTS.items():
+        series = out.get(key, {})
+        before = max((d for d in series if d < day), default=None)
+        if day in series and before:
+            scale = series[day] / series[before]
+            out[key] = {d: px * scale if d < day else px for d, px in series.items()}
+    for key, day in CANCELLED.items():
+        if day in out.get(key, {}):
+            out[key] = {d: px for d, px in out[key].items() if d < day} | {day: 1e-9}
+    return {k: s for k, s in out.items() if s}
 
 
 def download(settings: Settings, wl: Watchlist, members: list[Member], safe_asset: str,
@@ -415,6 +440,8 @@ def run(settings: Settings, out_dir: Path, wl: Watchlist | None = None,
         prices, sector = download(settings, wl, members, cfg.safe_asset, utc_now().date())
         macro = download_macro(settings)
         cache.write_bytes(pickle.dumps((members, prices, sector, macro)))
+
+    prices = repair(prices, members)
 
     def own(name: str) -> Settings:
         return replace(settings, lake_uri=str((out_dir / name).resolve()),

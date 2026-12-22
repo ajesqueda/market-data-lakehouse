@@ -67,6 +67,19 @@ def test_reused_ticker_keeps_only_the_right_company():
     assert set(fairtest.clean_series(series, old, cal[-1], cal).values()) == {60.0}
 
 
+def test_repair_fixes_known_breaks_and_reused_symbols():
+    cal = weekdays(date(2017, 1, 2), 1200)
+    spin, gone = date(2020, 4, 3), date(2021, 2, 10)
+    prices = {"RTX": {d: 100.0 if d < spin else 30.0 for d in cal},
+              "CHK@201803": {d: 5.0 if d < gone else 40.0 for d in cal},
+              "XL@201809": {d: 50.0 for d in cal}}
+    members = [Member("XL@201809", "XL", date(2010, 1, 1), date(2018, 9, 12), "acquired")]
+    out = fairtest.repair(prices, members)
+    assert set(out["RTX"].values()) == {30.0}
+    assert max(out["CHK@201803"]) == gone and out["CHK@201803"][gone] < 1e-6
+    assert max(out["XL@201809"]) <= date(2018, 10, 12)
+
+
 def test_alpaca_bars_follow_pages_and_pin_the_company():
     def answer(url, params):
         second = params.get("page_token") == "p2"

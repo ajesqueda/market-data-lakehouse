@@ -15,6 +15,8 @@ from ..http import Client, SourceError
 SOURCE = "edgar"
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 CONCEPT_URL = "https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/us-gaap/{concept}.json"
+FRAME_URL = "https://data.sec.gov/api/xbrl/frames/us-gaap/{concept}/USD/CY{year}.json"
+COMPANY_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 ANNUAL_FORMS = {"10-K", "10-K/A"}
 
 
@@ -37,6 +39,21 @@ def fetch_concept(http: Client, cik: int, concept: str) -> dict | None:
         if exc.response is not None and exc.response.status_code == 404:
             return None
         raise
+
+
+def fetch_frame(http: Client, concept: str, year: int) -> list[dict]:
+    """One concept for every company that reported a fiscal year ending around `year`."""
+    try:
+        return http.get(FRAME_URL.format(concept=concept, year=year)).json()["data"]
+    except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code == 404:
+            return []            # nobody has filed for that year yet
+        raise
+
+
+def fetch_sic(http: Client, cik: int) -> str:
+    """The company's industry code (SIC), "" when the SEC lists none."""
+    return str(http.get(COMPANY_URL.format(cik=cik)).json().get("sic") or "")
 
 
 def _days(start: str, end: str) -> int:

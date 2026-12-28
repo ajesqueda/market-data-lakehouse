@@ -49,6 +49,12 @@ fred_series:
   CPIAUCSL: CPI, all urban consumers (index)
   UNRATE: Unemployment rate (%)
   VIXCLS: CBOE volatility index (VIX)
+  # Index levels (not something you can buy; the funds that track them are in the market table).
+  SP500: S&P 500 index
+  DJIA: Dow Jones Industrial Average
+  NASDAQCOM: Nasdaq Composite index
+  NASDAQ100: Nasdaq-100 index
+  NIKKEI225: Nikkei 225 index (Japan)
   UMCSENT: University of Michigan consumer sentiment
 
 # SEC EDGAR XBRL "company facts" concepts, kept from annual 10-K filings.

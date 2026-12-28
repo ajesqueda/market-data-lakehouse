@@ -135,6 +135,55 @@ data; they mostly memorize noise) and headline sentiment (only the last 30 days 
 kept, so there is no history to test it on yet). Honest direction models land around
 52-55%; a claim of 90% on stock direction almost always means the test set leaked.
 
+### Fair test: no hindsight stock picks
+
+`market-lakehouse fair-test --out DIR` reruns the same rules and the same ML on lists that
+could have been chosen at the time, and writes `DIR/result.json`:
+
+- **S&P 500 as it was**: every member on each decision day since late 2016, including
+  companies later acquired, dropped or failed. Compared with equal weight, SPY and RSP.
+- **Random watchlists**: the watchlist's funds plus random day-one members instead of the
+  hand-picked stocks, 500 times.
+- **Sector funds since 1999**: covers the 2000-02 and 2008 crashes.
+
+Membership comes from [fja05680/sp500](https://github.com/fja05680/sp500) (MIT, pinned
+commit), stock prices from Alpaca's free market data, sector funds from Tiingo. It is a
+side study: it never touches the live tables, the watchlist or the paper portfolio. When a
+company fails, exchange prices stop at the last trade, so the test books the rest as a loss.
+
+## The whole market, and five stocks from it
+
+The `market_wide` job (weekdays 7:30 PM CT, or `market-lakehouse market`) covers every US
+listed common stock and exchange-traded fund, separate from the watchlist pipeline:
+
+| Table | What |
+|-------|------|
+| `silver/market_symbols` | today's listings, stock or fund (Nasdaq Trader symbol directory) |
+| `silver/market_prices` | adjusted daily bars since 2016 (Alpaca free data) |
+| `silver/market_fundamentals` | yearly revenue and net income of every filer (SEC frames) |
+| `gold_market_snapshot` | latest returns, volatility, distance from the high, dollars traded |
+| `gold_stock_picks` | S&P 500 members scored, with the five picks marked |
+
+Adjusted prices change a symbol's whole past at every split or dividend. Each run compares
+a short window with what is stored, reloads split symbols at once and dividend payers weekly.
+
+The picking rule is fixed in `picks.py`: S&P 500 members, without money-losing companies and
+the most volatile fifth; score = half momentum, a quarter profit margin, a quarter sales
+growth; best five, one per industry. `market-lakehouse picks-test` replays it on the index
+as it was, against SPY and random picks. `market-lakehouse picks --open-pr` proposes the
+five as a new `mix.yml` in the private paper repo; merging that sends no order.
+
+**Result: the rule showed no skill.** Replayed from 2017 to December 2026, averaged over
+twelve yearly start months, before taxes:
+
+| | Rule | Five random stocks | SPY |
+|---|---|---|---|
+| 60% SPY, 20% QQQ, 20% picks | 14.2% a year | 14.3% | 13.9% |
+| The five picks alone | 8.9% a year | 9.8% | 13.9% |
+
+Across 118 months the score had no link to the next month's return (rank correlation 0.004).
+The picks are a paper experiment, not a reason to expect more than the index.
+
 ## Paper portfolio
 
 A weekly loop with a person in charge of every trade, on an **Alpaca paper** account

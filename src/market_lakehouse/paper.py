@@ -17,10 +17,10 @@ The loop, with a person in charge of every step that trades:
    reach Databricks and the phone widget.
 
 Guardrails, checked again at apply time because the merged file may have been edited:
-paper endpoint only (alpaca.py), watchlist or mix tickers only, no margin (buys covered by
-cash plus sells), no single order above the weight cap (or its own weight in a fixed mix),
-at most 30 orders, and a proposal older than 7 days is never applied. Nothing here can
-reach a real brokerage account.
+paper endpoint only (alpaca.py), watchlist or mix tickers only (plus selling what is
+held), no margin (buys covered by cash plus sells), no single order above the weight cap
+(or its own weight in a fixed mix), at most 30 orders, and a proposal older than 7 days is
+never applied. Nothing here can reach a real brokerage account.
 """
 
 from __future__ import annotations
@@ -132,10 +132,12 @@ def mix_is_due(today: date, state: dict, mix: dict[str, float],
 
 def validate(proposal: dict, allowed: set[str], equity: float, cash: float,
              cfg: backtest.BacktestConfig, today: date,
-             mix: dict[str, float] | None = None) -> list[str]:
+             mix: dict[str, float] | None = None,
+             held: set[str] | None = None) -> list[str]:
     """Problems that block applying a (possibly hand-edited) proposal; empty = OK.
 
-    With a fixed `mix`, each ticker is capped at its own weight there."""
+    With a fixed `mix`, each ticker is capped at its own weight there. Selling what the account
+    `held` is always allowed: a stock that just left the mix is on no list any more."""
     problems = []
     allowed = allowed | set(mix or {})
     created = proposal.get("created")
@@ -148,7 +150,7 @@ def validate(proposal: dict, allowed: set[str], equity: float, cash: float,
     buys = sells = 0.0
     for o in orders:
         t, side, amount = str(o.get("ticker", "")).upper(), o.get("side"), o.get("notional")
-        if t not in allowed:
+        if t not in allowed and not (side == "sell" and t in (held or set())):
             problems.append(f"{t or '?'} is not on the watchlist")
         if side not in ("buy", "sell"):
             problems.append(f"{t}: side must be buy or sell")
@@ -358,7 +360,8 @@ def apply(settings: Settings, cfg: PaperConfig | None = None, today: date | None
 
         mix = parse_mix(repo.read("mix.yml", main)) if proposal.get("strategy") == "mix" else None
         allowed = set((watchlist or Watchlist.load()).tickers)
-        problems = validate(proposal, allowed, float(acct["equity"]), cash, cfg.bt, today, mix)
+        problems = validate(proposal, allowed, float(acct["equity"]), cash, cfg.bt, today, mix,
+                            {p.ticker for p in broker.positions()})
         record = {"proposal": pid, "pull_request": pr["html_url"],
                   "checked_at": datetime.now().isoformat(timespec="seconds")}
         if problems:

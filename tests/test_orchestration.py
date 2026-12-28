@@ -17,3 +17,9 @@ def test_definitions_load_with_schedule_and_lineage():
     daily_assets = {k.to_user_string() for k in job.asset_layer.executable_asset_keys}
     assert "paper_snapshot" in daily_assets
     assert not {"paper_proposal", "paper_apply", "market_prices", "stock_picks"} & daily_assets
+
+
+def test_market_steps_share_a_state_file_so_they_never_overlap():
+    from orchestration.definitions import market_fundamentals, market_prices
+
+    assert market_prices.key in market_fundamentals.dependency_keys

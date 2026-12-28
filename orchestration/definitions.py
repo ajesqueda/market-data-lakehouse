@@ -28,7 +28,18 @@ from dagster import (
     sensor,
 )
 
-from market_lakehouse import backtest, bronze, gold, ingest, ml, paper, publish, silver
+from market_lakehouse import (
+    backtest,
+    bronze,
+    gold,
+    ingest,
+    market,
+    ml,
+    paper,
+    picks,
+    publish,
+    silver,
+)
 from market_lakehouse.config import Settings, Watchlist
 from market_lakehouse.state import State
 
@@ -133,10 +144,32 @@ def databricks_gold() -> MaterializeResult:
     return MaterializeResult(metadata=publish.publish_gold(Settings.from_env()))
 
 
+@asset(group_name="market", retry_policy=RETRY,
+       description="Every US stock and fund: Alpaca daily bars -> Delta, latest day -> gold")
+def market_prices() -> MaterializeResult:
+    return MaterializeResult(metadata=market.run(Settings.from_env()))
+
+
+@asset(group_name="market", retry_policy=RETRY,
+       description="Yearly revenue and net income of every SEC filer, refreshed weekly")
+def market_fundamentals() -> MaterializeResult:
+    return MaterializeResult(metadata=market.load_fundamentals(Settings.from_env()))
+
+
+@asset(group_name="market", deps=[market_prices, market_fundamentals],
+       description="Score the S&P 500 and mark five stocks. Proposes and trades nothing")
+def stock_picks() -> MaterializeResult:
+    return MaterializeResult(metadata=picks.run(Settings.from_env()))
+
+
 # The daily job never proposes or trades; those two run on their own triggers.
 daily_job = define_asset_job(
     "market_daily",
-    selection=AssetSelection.all() - AssetSelection.assets(paper_proposal, paper_apply))
+    selection=AssetSelection.all() - AssetSelection.assets(
+        paper_proposal, paper_apply, market_prices, market_fundamentals, stock_picks))
+# On its own, so a slow or failed market download never holds up the daily run.
+market_job = define_asset_job("market_wide", selection=AssetSelection.assets(
+    market_prices, market_fundamentals, stock_picks))
 proposal_job = define_asset_job("paper_weekly_proposal",
                                 selection=AssetSelection.assets(paper_proposal))
 apply_job = define_asset_job("paper_apply_merged", selection=AssetSelection.assets(paper_apply))
@@ -166,8 +199,9 @@ def merged_proposals(context: SensorEvaluationContext):
 defs = Definitions(
     assets=[landing_prices, landing_macro, landing_fundamentals, landing_news,
             bronze_raw_events, silver_tables, gold_dbt_build, ml_walk_forward, signals_backtest,
-            paper_snapshot, paper_proposal, paper_apply, databricks_gold],
-    jobs=[daily_job, proposal_job, apply_job],
+            paper_snapshot, paper_proposal, paper_apply, databricks_gold, market_prices,
+            market_fundamentals, stock_picks],
+    jobs=[daily_job, proposal_job, apply_job, market_job],
     sensors=[merged_proposals],
     schedules=[ScheduleDefinition(
         job=daily_job,
@@ -178,6 +212,12 @@ defs = Definitions(
         job=proposal_job,
         # Sundays 6 PM Central: Friday's signals, reviewed before Monday's open.
         cron_schedule="0 18 * * 0",
+        execution_timezone="America/Chicago",
+        default_status=DefaultScheduleStatus.RUNNING,
+    ), ScheduleDefinition(
+        job=market_job,
+        # After the daily run; the first one downloads ten years and takes about an hour.
+        cron_schedule="30 19 * * 1-5",
         execution_timezone="America/Chicago",
         default_status=DefaultScheduleStatus.RUNNING,
     )],

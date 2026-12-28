@@ -282,6 +282,31 @@ def test_switching_to_the_mix_sells_first_and_buys_once_the_sells_filled(warehou
     assert yaml.safe_load(repo.files[("main", "state.yml")])["mix"] == paper.parse_mix(MIX)
 
 
+def test_swapping_mix_stocks_sells_the_ones_no_list_names_any_more(warehouse):
+    """2026-12-28: CAT had left the mix and was never on the watchlist, so its sell was refused."""
+    broker = FakeBroker([Position("SPY", 1, 960.0), Position("CAT", 1, 40.0)], 1_000, 0)
+    repo = FakeRepo()
+    repo.files[("main", "mix.yml")] = "weights: {SPY: 0.96, LLY: 0.04}"
+    day = date(2026, 12, 28)
+    paper.propose(warehouse, MIX_CFG, day, broker, repo)
+    repo.merge(repo.prs[0])
+    assert paper.apply(warehouse, MIX_CFG, day, broker, repo, WL())["waiting"] == "2026-12-28"
+    assert broker.sent == [("CAT", "close")]
+    broker.acct["cash"] = "40.4"
+    assert paper.apply(warehouse, MIX_CFG, day, broker, repo, WL())["applied"] == "2026-12-28"
+    assert broker.sent[1][:3] == ("LLY", "buy", 40.0)
+
+
+def test_only_a_sell_of_something_held_may_be_off_the_lists():
+    def problems(side, held):
+        orders = [{"ticker": "CAT", "side": side, "notional": 40.0}]
+        return paper.validate(_proposal(orders=orders), {"COST"}, 1_000, 1_000, BT,
+                              date(2026, 12, 21), {"SPY": 1.0}, held)
+    assert problems("sell", {"CAT"}) == []
+    assert any("CAT is not on" in p for p in problems("sell", set()))
+    assert any("CAT is not on" in p for p in problems("buy", {"CAT"}))
+
+
 def test_mix_is_due_yearly_or_when_edited():
     mix, pos = paper.parse_mix(MIX), [Position("SPY", 1, 600.0)]
     state = {"last_rebalance": "2026-12-27-2", "mix": mix}

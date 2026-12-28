@@ -150,7 +150,8 @@ def market_prices() -> MaterializeResult:
     return MaterializeResult(metadata=market.run(Settings.from_env()))
 
 
-@asset(group_name="market", retry_policy=RETRY,
+# After prices, not beside them: both save to state/market.json, and memory is tight.
+@asset(group_name="market", deps=[market_prices], retry_policy=RETRY,
        description="Yearly revenue and net income of every SEC filer, refreshed weekly")
 def market_fundamentals() -> MaterializeResult:
     return MaterializeResult(metadata=market.load_fundamentals(Settings.from_env()))

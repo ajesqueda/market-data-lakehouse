@@ -79,9 +79,10 @@ def year_ends(calendar: list[date], start: int) -> list[int]:
             if i == start or calendar[i].year != calendar[i + 1].year]
 
 
-def play(panel: Panel, start: int, choose) -> Run:
-    """Value of 1.0 from the first trade. `choose(i)` gives target weights decided on day i."""
-    decisions = year_ends(panel.calendar, start)
+def play(panel: Panel, start: int, choose, decisions: list[int] | None = None) -> Run:
+    """Value of 1.0 from the first trade. `choose(i)` gives target weights decided on day i.
+    Decides at every year end unless `decisions` (day numbers, the first is `start`) is given."""
+    decisions = decisions or year_ends(panel.calendar, start)
     value, held, values, traded = 1.0, {}, [], 0.0
     for n, i in enumerate(decisions):
         first = i + 1

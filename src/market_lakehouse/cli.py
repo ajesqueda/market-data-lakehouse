@@ -5,6 +5,9 @@
     market-lakehouse demo-data           synthetic landing files, no API keys needed
     market-lakehouse fair-test --out DIR rules and ML on the S&P 500 as it was (side study)
     market-lakehouse hybrid-test --prices FILE --out DIR   index core plus a stock slice
+    market-lakehouse market              every US stock and fund (prices, financials, snapshot)
+    market-lakehouse picks [--open-pr]   five stocks for the stock slice, from that data
+    market-lakehouse picks-test --prices FILE --out DIR    that rule on the index as it was
     market-lakehouse bronze | silver [--full-refresh] | gold | ml | backtest
 """
 
@@ -15,7 +18,20 @@ import logging
 import sys
 from pathlib import Path
 
-from . import backtest, bronze, demo, fairtest, gold, hybrid, ingest, ml, silver
+from . import (
+    backtest,
+    bronze,
+    demo,
+    fairtest,
+    gold,
+    hybrid,
+    ingest,
+    market,
+    ml,
+    picks,
+    picktest,
+    silver,
+)
 from .config import Settings, Watchlist
 
 
@@ -40,6 +56,15 @@ def main(argv: list[str] | None = None) -> int:
                           help="download.pkl written by fair-test")
     p_hybrid.add_argument("--out", type=Path, required=True)
     p_hybrid.add_argument("--draws", type=int, default=1000, help="random stock picks to try")
+    sub.add_parser("market", help="prices and financials for the whole US market")
+    p_picks = sub.add_parser("picks", help="score the S&P 500 and choose five stocks")
+    p_picks.add_argument("--open-pr", action="store_true",
+                         help="propose them as the new mix.yml in the paper-portfolio repo")
+    p_ptest = sub.add_parser("picks-test", help="the picking rule vs SPY and random picks")
+    p_ptest.add_argument("--prices", type=Path, required=True,
+                         help="download.pkl written by fair-test")
+    p_ptest.add_argument("--out", type=Path, required=True)
+    p_ptest.add_argument("--draws", type=int, default=200, help="random picks per month")
     p_run = sub.add_parser("run", help="the whole pipeline")
     p_run.add_argument("--demo", action="store_true", help="use synthetic data, not APIs")
     args = parser.parse_args(argv)
@@ -54,6 +79,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "hybrid-test":
         hybrid.run(settings, args.prices, args.out, draws=args.draws)
         print(f"hybrid test: {args.out / 'result.json'}")
+        return 0
+    if args.command == "picks-test":
+        picktest.run(settings, args.prices, args.out, draws=args.draws)
+        print(f"picks test: {args.out / 'result.json'}")
+        return 0
+    if args.command == "market":
+        print(f"market prices: {market.run(settings)}")
+        print(f"market fundamentals: {market.load_fundamentals(settings)}")
+        return 0
+    if args.command == "picks":
+        print(f"picks: {picks.run(settings)}")
+        if args.open_pr:
+            print(f"proposal: {picks.open_pr(settings)}")
         return 0
     if args.command in ("ingest", "run") and not getattr(args, "demo", False):
         only = tuple(s.strip() for s in getattr(args, "only", ",".join(ingest.SOURCES)).split(","))

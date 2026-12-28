@@ -20,7 +20,8 @@ from datetime import date
 from .http import Client
 
 COMMIT = "f4ded53582bf937f7c002fb0f27640603f8c841e"
-BASE = f"https://raw.githubusercontent.com/fja05680/sp500/{COMMIT}/inputs"
+BASE = "https://raw.githubusercontent.com/fja05680/sp500/{ref}/inputs"
+LATEST = "HEAD"             # today's members, for live picks; studies stay on COMMIT
 
 
 @dataclass(frozen=True)
@@ -69,10 +70,10 @@ def build_members(start_rows: list[dict], changes: list[dict]) -> list[Member]:
     return sorted(members, key=lambda m: m.id)
 
 
-def fetch_members(http: Client | None = None) -> list[Member]:
+def fetch_members(http: Client | None = None, ref: str = COMMIT) -> list[Member]:
     http = http or Client()
 
     def rows(name: str) -> list[dict]:
-        return list(csv.DictReader(io.StringIO(http.get(f"{BASE}/{name}").text)))
+        return list(csv.DictReader(io.StringIO(http.get(f"{BASE.format(ref=ref)}/{name}").text)))
 
     return build_members(rows("sp500_start.csv"), rows("sp500_changes.csv"))

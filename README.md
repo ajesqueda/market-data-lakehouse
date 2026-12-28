@@ -151,6 +151,28 @@ commit), stock prices from Alpaca's free market data, sector funds from Tiingo. 
 side study: it never touches the live tables, the watchlist or the paper portfolio. When a
 company fails, exchange prices stop at the last trade, so the test books the rest as a loss.
 
+## The whole market, and five stocks from it
+
+The `market_wide` job (weekdays 7:30 PM CT, or `market-lakehouse market`) covers every US
+listed common stock and exchange-traded fund, separate from the watchlist pipeline:
+
+| Table | What |
+|-------|------|
+| `silver/market_symbols` | today's listings, stock or fund (Nasdaq Trader symbol directory) |
+| `silver/market_prices` | adjusted daily bars since 2016 (Alpaca free data) |
+| `silver/market_fundamentals` | yearly revenue and net income of every filer (SEC frames) |
+| `gold_market_snapshot` | latest returns, volatility, distance from the high, dollars traded |
+| `gold_stock_picks` | S&P 500 members scored, with the five picks marked |
+
+Adjusted prices change a symbol's whole past at every split or dividend. Each run compares
+a short window with what is stored, reloads split symbols at once and dividend payers weekly.
+
+The picking rule is fixed in `picks.py`: S&P 500 members, without money-losing companies and
+the most volatile fifth; score = half momentum, a quarter profit margin, a quarter sales
+growth; best five, one per industry. `market-lakehouse picks-test` replays it on the index
+as it was, against SPY and random picks. `market-lakehouse picks --open-pr` proposes the
+five as a new `mix.yml` in the private paper repo; merging that sends no order.
+
 ## Paper portfolio
 
 A weekly loop with a person in charge of every trade, on an **Alpaca paper** account

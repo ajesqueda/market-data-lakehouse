@@ -216,8 +216,9 @@ def load_fundamentals(settings: Settings, http: Client | None = None,
 SNAPSHOT_SQL = """
 create or replace table gold.gold_market_snapshot as
 with recent as (
+    -- After huge reverse splits the vendor's adjusted price can round to zero or below.
     select symbol, trade_date, close, volume from px
-    where trade_date >= (select max(trade_date) from px) - 420
+    where trade_date >= (select max(trade_date) from px) - 420 and close > 0
 ),
 daily as (
     select *, close / lag(close) over w - 1 as daily_return,
@@ -248,7 +249,7 @@ def snapshot(settings: Settings) -> dict:
     settings.warehouse_path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(settings.warehouse_path))
     try:
-        # The nightly container has 1.5 GB in all; DuckDB spills to disk past this.
+        # The nightly container has 2 GB in all; DuckDB spills to disk past this.
         con.execute("set memory_limit = '700MB'")
         for view, table in (("px", "market_prices"), ("symbols", "market_symbols")):
             con.register(view, DeltaTable(settings.table_uri("silver", table)

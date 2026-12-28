@@ -130,7 +130,7 @@ def pipeline_svg() -> str:
 # (service, what it does, memory cap in MB) - must match docker-compose.yml
 SERVICES = [("postgres", "Dagster run history", 384), ("s3 (SeaweedFS)", "Delta tables", 512),
             ("dagster-webserver", "UI on :3000", 768),
-            ("dagster-daemon", "schedule + pipeline runs", 1536)]
+            ("dagster-daemon", "schedule + pipeline runs", 2048)]
 TOTAL_MB = 8192
 
 

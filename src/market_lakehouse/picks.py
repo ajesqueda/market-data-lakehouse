@@ -226,6 +226,9 @@ def render_pr_body(rows: list[dict], mix: dict[str, float], old: dict[str, float
     lines += ["", "*Return over the last 12 months, leaving out the latest one.", "",
               "**Leaving:** " + (", ".join(sorted(set(old) - set(mix))) or "nothing"),
               "**New mix:** " + ", ".join(f"{t} {w:.0%}" for t, w in mix.items()), "",
+              "**Know before merging:** replayed on 2017-2026, this rule did no better than five "
+              "random stocks from the same shortlist, and the picks alone trailed SPY "
+              "(8.9% against 13.9% a year). Treat it as a paper experiment.", "",
               "_Research output from the home lab pipeline, not investment advice._"]
     return "\n".join(lines)
 

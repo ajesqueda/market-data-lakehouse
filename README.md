@@ -173,6 +173,17 @@ growth; best five, one per industry. `market-lakehouse picks-test` replays it on
 as it was, against SPY and random picks. `market-lakehouse picks --open-pr` proposes the
 five as a new `mix.yml` in the private paper repo; merging that sends no order.
 
+**Result: the rule showed no skill.** Replayed from 2017 to December 2026, averaged over
+twelve yearly start months, before taxes:
+
+| | Rule | Five random stocks | SPY |
+|---|---|---|---|
+| 60% SPY, 20% QQQ, 20% picks | 14.2% a year | 14.3% | 13.9% |
+| The five picks alone | 8.9% a year | 9.8% | 13.9% |
+
+Across 118 months the score had no link to the next month's return (rank correlation 0.004).
+The picks are a paper experiment, not a reason to expect more than the index.
+
 ## Paper portfolio
 
 A weekly loop with a person in charge of every trade, on an **Alpaca paper** account

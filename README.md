@@ -208,7 +208,7 @@ Keys (`ALPACA_*`, `PAPER_GITHUB_TOKEN`) live only in `.env`; see `.env.example`.
 ## How it runs
 
 <p align="center">
-  <img src="docs/assets/server.svg" width="100%" alt="Four containers on the MacBook Air with memory caps: postgres 384 MB, SeaweedFS S3 512 MB, Dagster webserver 768 MB, Dagster daemon 1536 MB, 3.1 GB in total out of 8 GB">
+  <img src="docs/assets/server.svg" width="100%" alt="Four containers on the MacBook Air with memory caps: postgres 384 MB, SeaweedFS S3 512 MB, Dagster webserver 768 MB, Dagster daemon 2048 MB, 3.6 GB in total out of 8 GB">
 </p>
 
 ```mermaid

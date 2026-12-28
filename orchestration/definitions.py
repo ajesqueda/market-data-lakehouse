@@ -9,6 +9,8 @@ retries, history and a lineage graph without owning any pipeline logic.
 
 # No `from __future__ import annotations` here: Dagster inspects the real type of
 # the `context` parameter.
+from datetime import datetime, time
+
 from dagster import (
     AssetExecutionContext,
     AssetSelection,
@@ -143,19 +145,21 @@ apply_job = define_asset_job("paper_apply_merged", selection=AssetSelection.asse
 @sensor(job=apply_job, minimum_interval_seconds=600,
         default_status=DefaultSensorStatus.RUNNING)
 def merged_proposals(context: SensorEvaluationContext):
-    """Every 10 minutes: has a proposal been merged that isn't applied yet?"""
+    """Every 10 minutes: has a proposal been merged that isn't applied yet?
+
+    One whose buys wait for its sells is tried again every 30 minutes, in market hours."""
     settings = Settings.from_env()
     if not settings.paper_github_token:
         return SkipReason("no PAPER_GITHUB_TOKEN")
     from market_lakehouse.github_repo import Repo
 
     repo = Repo(paper.PaperConfig.load().repo, settings.paper_github_token)
-    main = repo.default_branch()
-    for pr in repo.pulls("closed", per_page=10):
-        ref = pr["head"]["ref"]
-        if pr.get("merged_at") and ref.startswith("proposal/") \
-                and repo.read(f"applied/{ref.split('/', 1)[1]}.yml", main) is None:
-            return RunRequest(run_key=f"apply-{ref}")
+    now = datetime.now(paper.TZ)
+    for pid, _, record in paper.pending(repo, repo.default_branch(), per_page=10):
+        if not record:
+            return RunRequest(run_key=f"apply-proposal/{pid}")
+        if now.weekday() < 5 and time(8, 35) <= now.time() <= time(15, 0):
+            return RunRequest(run_key=f"apply-proposal/{pid}-{now:%Y%m%d%H}-{now.minute // 30}")
     return SkipReason("no newly merged proposal")
 
 

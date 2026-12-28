@@ -6,17 +6,21 @@ The loop, with a person in charge of every step that trades:
    proposals/<date>.yml and opens a pull request in the private paper-portfolio repo.
    The strategy rebalances once a month, like the backtest, so on other weeks it only
    commits a short report and opens no pull request.
+   With `strategy: mix` it holds the fixed weights in mix.yml (in that private repo)
+   instead, and rebalances once a year or when mix.yml changes.
 2. The owner reviews it: merge to accept (editing the orders first is fine), or close it.
 3. `apply` (every few minutes): finds merged, not yet applied proposals, checks them
    against the guardrails below, sends the orders to Alpaca paper, and records the order
-   ids in applied/<date>.yml.
+   ids in applied/<date>.yml. Buys that need the money from the sells wait for the sells
+   to fill, because a small account can't borrow in between.
 4. `snapshot` (each pipeline run): account equity and positions -> gold tables, so they
    reach Databricks and the phone widget.
 
 Guardrails, checked again at apply time because the merged file may have been edited:
-paper endpoint only (alpaca.py), watchlist tickers only, no margin (buys covered by cash
-plus sells), no single order above the weight cap, at most 30 orders, and a proposal
-older than 7 days is never applied. Nothing here can reach a real brokerage account.
+paper endpoint only (alpaca.py), watchlist or mix tickers only, no margin (buys covered by
+cash plus sells), no single order above the weight cap (or its own weight in a fixed mix),
+at most 30 orders, and a proposal older than 7 days is never applied. Nothing here can
+reach a real brokerage account.
 """
 
 from __future__ import annotations
@@ -38,6 +42,10 @@ from .github_repo import Repo
 log = logging.getLogger(__name__)
 MAX_ORDERS = 30
 MAX_AGE_DAYS = 7
+YEAR_DAYS = 365
+CASH_BUFFER = 0.995                # keep a little back: prices move before a buy fills
+MIN_FUNDED = 0.9                   # below this, a sell must have failed: stop and say so
+WAITING = "sells sent, buys waiting"
 TZ = ZoneInfo("America/Chicago")   # the owner's clock, not the container's UTC
 
 
@@ -99,10 +107,37 @@ def needs_rebalance(today: date, last_rebalance: date | None, positions: list[Po
     return (today.year, today.month) != (last_rebalance.year, last_rebalance.month)
 
 
+def day_of(proposal_id) -> date:
+    """'2026-12-20-2' (second proposal that day) -> 2026-12-20."""
+    return date.fromisoformat(str(proposal_id)[:10])
+
+
+def parse_mix(text: str | None) -> dict[str, float]:
+    """mix.yml: {weights: {SPY: 0.6, ...}}. The weights must add up to 1."""
+    raw = (yaml.safe_load(text or "") or {}).get("weights") or {}
+    weights = {str(t).upper(): float(w) for t, w in raw.items()}
+    if not weights or min(weights.values()) <= 0 or abs(sum(weights.values()) - 1) > 1e-6:
+        raise ValueError("mix.yml needs positive `weights` that add up to 1")
+    return weights
+
+
+def mix_is_due(today: date, state: dict, mix: dict[str, float],
+               positions: list[Position]) -> bool:
+    """Once a year, when the mix was edited or just chosen, or an empty account."""
+    last = state.get("last_rebalance")
+    if not positions or not last or state.get("mix") != mix:
+        return True
+    return (today - day_of(last)).days >= YEAR_DAYS
+
+
 def validate(proposal: dict, allowed: set[str], equity: float, cash: float,
-             cfg: backtest.BacktestConfig, today: date) -> list[str]:
-    """Problems that block applying a (possibly hand-edited) proposal; empty = OK."""
+             cfg: backtest.BacktestConfig, today: date,
+             mix: dict[str, float] | None = None) -> list[str]:
+    """Problems that block applying a (possibly hand-edited) proposal; empty = OK.
+
+    With a fixed `mix`, each ticker is capped at its own weight there."""
     problems = []
+    allowed = allowed | set(mix or {})
     created = proposal.get("created")
     created = date.fromisoformat(str(created)) if created else None
     if created is None or (today - created).days > MAX_AGE_DAYS:
@@ -122,9 +157,9 @@ def validate(proposal: dict, allowed: set[str], equity: float, cash: float,
             continue
         if side == "buy":
             buys += amount
-            if t != cfg.safe_asset and amount > cfg.max_weight * equity * 1.05:
-                problems.append(f"{t}: buy of ${amount:,.0f} is above the "
-                                f"{cfg.max_weight:.0%} cap")
+            cap = mix.get(t, 0.0) if mix else cfg.max_weight
+            if (mix or t != cfg.safe_asset) and amount > cap * equity * 1.05:
+                problems.append(f"{t}: buy of ${amount:,.0f} is above the {cap:.0%} cap")
         else:
             sells += amount
     if buys > cash + sells + 1.0:
@@ -135,10 +170,12 @@ def validate(proposal: dict, allowed: set[str], equity: float, cash: float,
 
 def render_pr_body(p: dict) -> str:
     acct = p["account"]
+    basis = ("fixed weights from mix.yml, rebalanced once a year" if p["strategy"] == "mix"
+             else f"signals as of {p['as_of']}")
     lines = [
         f"## Paper proposal for the week of {p['created']}",
         "",
-        f"Strategy **{p['strategy']}**, signals as of {p['as_of']}. "
+        f"Strategy **{p['strategy']}**, {basis}. "
         f"Paper account: equity ${acct['equity']:,.2f}, cash ${acct['cash']:,.2f}.",
         "",
         "**Merge** to send these orders to the Alpaca *paper* account, edit the "
@@ -158,7 +195,7 @@ def render_pr_body(p: dict) -> str:
     if p.get("shadow_ml"):
         lines += ["", "**ML shadow (not traded), odds of beating SPY next month:** " + ", ".join(
             f"{t} {v:.0%}" for t, v in p["shadow_ml"].items())]
-    lines += ["", "Guardrails at apply time: paper endpoint only, watchlist tickers only, "
+    lines += ["", "Guardrails at apply time: paper endpoint only, watchlist or mix tickers only, "
               "no margin, weight cap, at most 30 orders, ignored if older than 7 days.",
               "", "_Research output from the home lab pipeline, not investment advice._"]
     return "\n".join(lines)
@@ -210,21 +247,26 @@ def propose(settings: Settings, cfg: PaperConfig | None = None, today: date | No
     equity, cash = float(acct["equity"]), float(acct["cash"])
     positions = broker.positions()
     as_of, signals, reasons, shadow = latest_signals(settings.warehouse_path)
-    held = {p.ticker for p in positions if p.ticker != cfg.bt.safe_asset}
-    targets = rules_targets(held, signals, cfg.bt)
-    last = _state(repo, main).get("last_rebalance")
-    rebalance = needs_rebalance(today, date.fromisoformat(str(last)) if last else None,
-                                positions)
+    state = _state(repo, main)
+    if cfg.strategy == "mix":
+        targets = parse_mix(repo.read("mix.yml", main))
+        rebalance = mix_is_due(today, state, targets, positions)
+        reasons = {t: f"{w:.0%} of the fixed mix" for t, w in targets.items()} \
+            | {p.ticker: "not in the fixed mix" for p in positions if p.ticker not in targets}
+    else:
+        held = {p.ticker for p in positions if p.ticker != cfg.bt.safe_asset}
+        targets = rules_targets(held, signals, cfg.bt)
+        last = state.get("last_rebalance")
+        rebalance = needs_rebalance(today, day_of(last) if last else None, positions)
+        reasons = {t: reasons.get(t, "") for t in signals} \
+            | {cfg.bt.safe_asset: "safe asset: holds what isn't in a Buy/Hold name"}
     orders = plan_orders(targets, positions, equity, cfg.min_trade_usd) if rebalance else []
     proposal = {
         "created": today.isoformat(), "as_of": as_of.isoformat(), "strategy": cfg.strategy,
         "rebalance": rebalance, "account": {"equity": round(equity, 2), "cash": round(cash, 2)},
         "targets": {t: round(w, 4) for t, w in targets.items()},
-        "orders": [dict(o, reason=(reasons.get(o["ticker"], "")
-                                   if o["ticker"] != cfg.bt.safe_asset else "safe asset"))
-                   for o in orders],
-        "reasons": {t: reasons.get(t, "") for t in signals}
-        | {cfg.bt.safe_asset: "safe asset: holds what isn't in a Buy/Hold name"},
+        "orders": [dict(o, reason=reasons.get(o["ticker"], "")) for o in orders],
+        "reasons": reasons,
         "shadow_ml": shadow,
     }
     body = render_pr_body(proposal)
@@ -246,6 +288,35 @@ def propose(settings: Settings, cfg: PaperConfig | None = None, today: date | No
     return {"pull_request": pr["html_url"], "orders": len(orders), "rebalance": rebalance}
 
 
+def pending(repo: Repo, main: str, per_page: int = 30) -> list[tuple[str, dict, dict]]:
+    """Merged proposals with something left to send: (id, pull request, record so far)."""
+    out = []
+    for pr in repo.pulls("closed", per_page):
+        ref = pr["head"]["ref"]
+        if not (pr.get("merged_at") and ref.startswith("proposal/")):
+            continue
+        pid = ref.split("/", 1)[1]
+        text = repo.read(f"applied/{pid}.yml", main)
+        record = yaml.safe_load(text) if text is not None else {}
+        if text is None or (record or {}).get("status") == WAITING:
+            out.append((pid, pr, record))
+    return sorted(out, key=lambda item: item[1]["merged_at"])
+
+
+def _send(broker: PaperBroker, pid: str, numbered: list[tuple[int, dict]],
+          scale: float = 1.0) -> list[dict]:
+    sent = []
+    for i, o in numbered:
+        t, amount = str(o["ticker"]).upper(), round(float(o["notional"]) * scale, 2)
+        if o.get("close"):
+            resp = broker.close_position(t)
+        else:
+            resp = broker.submit_notional(t, o["side"], amount, client_order_id=f"paper-{pid}-{i}")
+        sent.append({"ticker": t, "side": o["side"], "notional": amount,
+                     "order_id": (resp or {}).get("id")})
+    return sent
+
+
 def apply(settings: Settings, cfg: PaperConfig | None = None, today: date | None = None,
           broker: PaperBroker | None = None, repo: Repo | None = None,
           watchlist: Watchlist | None = None) -> dict:
@@ -253,43 +324,62 @@ def apply(settings: Settings, cfg: PaperConfig | None = None, today: date | None
     today = today or local_today()
     repo = repo or Repo(cfg.repo, settings.paper_github_token)
     main = repo.default_branch()
-    merged = [p for p in repo.pulls("closed") if p.get("merged_at")
-              and p["head"]["ref"].startswith("proposal/")]
-    applied, skipped = [], []
-    for pr in sorted(merged, key=lambda p: p["merged_at"]):
-        day = pr["head"]["ref"].split("/", 1)[1]
-        if repo.read(f"applied/{day}.yml", main) is not None:
-            continue
-        proposal = yaml.safe_load(repo.read(f"proposals/{day}.yml", main) or "") or {}
+    applied, waiting, skipped = [], [], []
+    for pid, pr, record in pending(repo, main):
+        proposal = yaml.safe_load(repo.read(f"proposals/{pid}.yml", main) or "") or {}
         broker = broker or _broker(settings)
         acct = broker.account()
+        numbered = list(enumerate(proposal.get("orders") or []))
+        buys = [(i, o) for i, o in numbered if o.get("side") == "buy"]
+        cash = float(acct["cash"])
+        if record:
+            # The sells went out earlier, after every check passed. Buy once they filled.
+            open_ids = {o["id"] for o in broker.orders("open")}
+            if any(o["order_id"] in open_ids for o in record["orders"]):
+                waiting.append(pid)
+                continue
+            need = sum(float(o["notional"]) for _, o in buys)
+            scale = min(1.0, max(cash, 0.0) * CASH_BUFFER / need)
+            problem = ""
+            if (today - day_of(pid)).days > MAX_AGE_DAYS:
+                problem = f"sells took more than {MAX_AGE_DAYS} days"
+            elif scale < MIN_FUNDED:      # a sell was rejected or cancelled
+                problem = f"cash ${cash:,.0f} covers only {scale:.0%} of the ${need:,.0f} to buy"
+            if problem:
+                record |= {"status": "buys dropped", "problems": [problem]}
+                skipped.append(pid)
+            else:
+                record["orders"] += _send(broker, pid, buys, scale)
+                record["status"] = "sent to Alpaca paper"
+                applied.append(pid)
+            repo.write(f"applied/{pid}.yml", yaml.safe_dump(record, sort_keys=False),
+                       f"applied: {pid} ({record['status']})", main)
+            continue
+
+        mix = parse_mix(repo.read("mix.yml", main)) if proposal.get("strategy") == "mix" else None
         allowed = set((watchlist or Watchlist.load()).tickers)
-        problems = validate(proposal, allowed, float(acct["equity"]), float(acct["cash"]),
-                            cfg.bt, today)
-        record = {"proposal": day, "pull_request": pr["html_url"],
+        problems = validate(proposal, allowed, float(acct["equity"]), cash, cfg.bt, today, mix)
+        record = {"proposal": pid, "pull_request": pr["html_url"],
                   "checked_at": datetime.now().isoformat(timespec="seconds")}
         if problems:
             record |= {"status": "rejected by guardrails", "problems": problems}
-            skipped.append(day)
+            skipped.append(pid)
         else:
-            sent = []
-            for i, o in enumerate(proposal.get("orders") or []):
-                t = str(o["ticker"]).upper()
-                if o.get("close"):
-                    resp = broker.close_position(t)
-                else:
-                    resp = broker.submit_notional(t, o["side"], float(o["notional"]),
-                                                  client_order_id=f"paper-{day}-{i}")
-                sent.append({"ticker": t, "side": o["side"], "notional": o["notional"],
-                             "order_id": (resp or {}).get("id")})
-            record |= {"status": "sent to Alpaca paper", "orders": sent}
+            sells = [(i, o) for i, o in numbered if o["side"] == "sell"]
+            hold_buys = bool(sells) and sum(float(o["notional"]) for _, o in buys) > cash
+            record["orders"] = _send(broker, pid, sells if hold_buys else numbered)
+            record["status"] = WAITING if hold_buys else "sent to Alpaca paper"
+            (waiting if hold_buys else applied).append(pid)
             if proposal.get("rebalance"):
-                state = _state(repo, main) | {"last_rebalance": day}
-                repo.write("state.yml", yaml.safe_dump(state), f"state: rebalanced {day}", main)
-            applied.append(day)
-        repo.write(f"applied/{day}.yml", yaml.safe_dump(record, sort_keys=False),
-                   f"applied: {day} ({record['status']})", main)
-    return {"applied": ", ".join(applied) or "none", "rejected": ", ".join(skipped) or "none"}
+                state = _state(repo, main) | {"last_rebalance": pid}
+                state.pop("mix", None)
+                if mix:
+                    state["mix"] = mix
+                repo.write("state.yml", yaml.safe_dump(state), f"state: rebalanced {pid}", main)
+        repo.write(f"applied/{pid}.yml", yaml.safe_dump(record, sort_keys=False),
+                   f"applied: {pid} ({record['status']})", main)
+    return {"applied": ", ".join(applied) or "none", "waiting": ", ".join(waiting) or "none",
+            "rejected": ", ".join(skipped) or "none"}
 
 
 def snapshot(settings: Settings, broker: PaperBroker | None = None) -> dict:

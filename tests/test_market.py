@@ -144,6 +144,19 @@ def test_snapshot_numbers(settings):
     assert short == (None, None)
 
 
+def test_snapshot_skips_impossible_prices(settings):
+    days = weekdays(date(2026, 1, 5), 5)
+    prices = {"AAPL": dict(zip(days, (-1.0, 0.0, 5.0, 6.0, 0.0), strict=True)),
+              "SPY": dict.fromkeys(days, 10.0)}
+    market.load_symbols(settings, Client(session=FakeSession(
+        [("nasdaqtraded", FakeResponse(text=LISTING))])))
+    market.load_prices(settings, ["AAPL", "SPY"], Market(prices).client(), evening(days[-1]))
+    market.snapshot(settings)
+    con = duckdb.connect(str(settings.warehouse_path))
+    assert con.execute("select close, as_of from gold.gold_market_snapshot "
+                       "where symbol = 'AAPL'").fetchone() == (6.0, days[3])
+
+
 def test_fundamentals_weekly(settings):
     def frame(url, params):
         if "NetIncomeLoss/USD/CY2024" not in url:

@@ -2,7 +2,7 @@
 #   cp .env.example .env   # then fill in keys and change the passwords
 #   docker compose up -d --build
 # Dagster UI: http://<server>:3000   S3 API: http://<server>:8333
-# Memory limits add up to about 2.5 GB, leaving room for the OS and a notebook.
+# Memory limits add up to about 3.6 GB, leaving room for the OS and a notebook.
 
 x-pipeline: &pipeline
   build:
@@ -91,7 +91,7 @@ services:
   dagster-daemon:
     <<: *pipeline
     command: dagster-daemon run -w /opt/dagster/home/workspace.yaml
-    mem_limit: 1536m
+    mem_limit: 2048m
 
 volumes:
   postgres-data:

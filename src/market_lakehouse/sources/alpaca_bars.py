@@ -11,7 +11,8 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -21,6 +22,27 @@ log = logging.getLogger(__name__)
 
 URL = "https://data.alpaca.markets/v2/stocks/bars"
 FIRST_DAY = date(2016, 1, 4)
+NEW_YORK = ZoneInfo("America/New_York")
+DELAY = timedelta(minutes=20)      # the free plan refuses the latest 15 minutes
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def end_time(end: date) -> str:
+    """The last moment to ask for. Alpaca reads a bare date as the end of that day, so on
+    the evening of `end` it would refuse the whole request as too recent."""
+    midnight = datetime.combine(end, time(23, 59, 59), NEW_YORK)
+    return min(midnight.astimezone(UTC), utc_now() - DELAY).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def reason(exc: Exception) -> str:
+    """Alpaca's own words for a refusal, which say more than the status code."""
+    response = getattr(exc, "response", None)
+    if response is None:
+        return f"{type(exc).__name__}: {exc}"
+    return f"HTTP {response.status_code}: {response.text[:200]}"
 
 
 def client(key_id: str, secret: str) -> Client:
@@ -32,7 +54,7 @@ def fetch_closes(http: Client, symbols: list[str], start: date, end: date,
                  asof: date) -> dict[str, dict[date, float]]:
     """symbol -> day -> adjusted close. Symbols without data are left out."""
     params = {"symbols": ",".join(symbols), "timeframe": "1Day", "start": start.isoformat(),
-              "end": end.isoformat(), "limit": 10_000, "adjustment": "all",
+              "end": end_time(end), "limit": 10_000, "adjustment": "all",
               "asof": asof.isoformat(), "feed": "sip"}
     out: dict[str, dict[date, float]] = defaultdict(dict)
     while True:
@@ -50,7 +72,7 @@ def fetch_bars(http: Client, symbols: list[str], start: date, end: date) -> Iter
     """Pages of adjusted daily bars for many symbols. A symbol Alpaca refuses is dropped,
     not the whole batch: the batch is split until the bad one is alone."""
     params = {"symbols": ",".join(symbols), "timeframe": "1Day", "start": start.isoformat(),
-              "end": end.isoformat(), "limit": 10_000, "adjustment": "all", "feed": "sip"}
+              "end": end_time(end), "limit": 10_000, "adjustment": "all", "feed": "sip"}
     while True:
         try:
             page = http.get(URL, params).json()

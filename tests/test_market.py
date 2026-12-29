@@ -25,6 +25,14 @@ LISTING = "\n".join([
 ])
 
 
+def moment(end):
+    """How Alpaca reads `end`: a bare date means the last second of that day."""
+    if "T" in end:
+        return datetime.fromisoformat(end)
+    return datetime.fromisoformat(end).replace(hour=23, minute=59, second=59,
+                                               tzinfo=alpaca_bars.NEW_YORK)
+
+
 class Market:
     """A fake Alpaca: adjusted closes come from a dict the test can change."""
 
@@ -36,9 +44,13 @@ class Market:
         self.requests.append((symbols, params["start"]))
         if self.bad & set(symbols):
             return FakeResponse(400, {"message": "invalid symbol"})
-        start, end = (date.fromisoformat(params[k]) for k in ("start", "end"))
+        start, end = date.fromisoformat(params["start"]), moment(params["end"])
+        if end > alpaca_bars.utc_now() - timedelta(minutes=15):
+            return FakeResponse(403, {"message": "subscription does not permit querying "
+                                                 "recent SIP data"})
         bars = {s: [{"t": f"{d}T05:00:00Z", "o": c, "h": c, "l": c, "c": c, "v": 1000}
-                    for d, c in self.prices.get(s, {}).items() if start <= d <= end]
+                    for d, c in self.prices.get(s, {}).items()
+                    if start <= d and datetime(d.year, d.month, d.day, 5, tzinfo=UTC) <= end]
                 for s in symbols}
         return FakeResponse(200, {"bars": bars, "next_page_token": None})
 
@@ -72,6 +84,31 @@ def test_a_day_counts_only_after_the_close():
     assert market.last_complete_day(datetime(2026, 1, 6, 23, tzinfo=UTC)) == date(2026, 1, 6)
     # 7:30 PM Central is already tomorrow in UTC.
     assert market.last_complete_day(datetime(2026, 1, 7, 1, 30, tzinfo=UTC)) == date(2026, 1, 6)
+
+
+def test_the_scheduled_evening_run_gets_the_day_that_just_closed(settings, monkeypatch):
+    now = datetime(2026, 12, 29, 1, 30, tzinfo=UTC)            # 7:30 PM Central, Dec 28
+    monkeypatch.setattr(alpaca_bars, "utc_now", lambda: now)
+    days = [date(2026, 12, 24), date(2026, 12, 28)]
+    fake = Market({"A": dict.fromkeys(days, 10.0)})
+    out = market.load_prices(settings, ["A"], fake.client(), now)
+    assert (out["failed_symbols"], out["through"]) == (0, "2026-12-28")
+    assert set(closes(settings, "A")) == set(days)
+
+
+def test_a_past_day_ends_at_new_york_midnight_and_today_stops_20_minutes_ago(monkeypatch):
+    now = datetime(2026, 12, 29, 1, 30, tzinfo=UTC)
+    monkeypatch.setattr(alpaca_bars, "utc_now", lambda: now)
+    assert alpaca_bars.end_time(date(2026, 12, 24)) == "2026-12-25T04:59:59Z"
+    assert alpaca_bars.end_time(date(2026, 7, 1)) == "2026-07-02T03:59:59Z"
+    assert alpaca_bars.end_time(date(2026, 12, 28)) == "2026-12-29T01:10:00Z"
+
+
+def test_total_failure_says_what_alpaca_answered(settings):
+    refused = FakeResponse(403, text='{"message":"subscription does not permit"}')
+    client = Client(retries=0, session=FakeSession([("/bars", refused)]))
+    with pytest.raises(RuntimeError, match="HTTP 403.*subscription does not permit"):
+        market.load_prices(settings, ["A"], client, evening(date(2026, 1, 6)))
 
 
 def test_one_bad_symbol_does_not_lose_the_batch():

@@ -115,6 +115,7 @@ def load_prices(settings: Settings, symbols: list[str], http: Client | None = No
     end = last_complete_day(now)
     last = last_days(uri)
     failed: list[str] = []
+    why = ""
     added = 0
 
     checked = state.get("adjusted_through")
@@ -142,7 +143,8 @@ def load_prices(settings: Settings, symbols: list[str], http: Client | None = No
                 for row in page:
                     got.setdefault(row["symbol"], []).append(row)
         except Exception as exc:
-            log.warning("market prices %s..%s failed: %s", batch[0], batch[-1], exc)
+            why = alpaca_bars.reason(exc)
+            log.warning("market prices %s..%s failed: %s", batch[0], batch[-1], why)
             failed += batch
             continue
         for s, rows in got.items():
@@ -160,7 +162,8 @@ def load_prices(settings: Settings, symbols: list[str], http: Client | None = No
             pages = [pa.Table.from_pylist(p, schema=PRICES) for p in
                      alpaca_bars.fetch_bars(http, batch, alpaca_bars.FIRST_DAY, end)]
         except Exception as exc:
-            log.warning("market history %s..%s failed: %s", batch[0], batch[-1], exc)
+            why = alpaca_bars.reason(exc)
+            log.warning("market history %s..%s failed: %s", batch[0], batch[-1], why)
             failed += batch
             continue
         history = pa.concat_tables(pages) if pages else PRICES.empty_table()
@@ -180,7 +183,7 @@ def load_prices(settings: Settings, symbols: list[str], http: Client | None = No
     if not failed and (full_check or state.get("adjusted_through") is None):
         state.set("adjusted_through", end.isoformat())
     if symbols and len(failed) == len(symbols):
-        raise RuntimeError("no market prices could be downloaded")
+        raise RuntimeError(f"no market prices could be downloaded ({why})")
     return {"symbols": len(symbols), "rows_added": added, "reloaded": len(reload),
             "failed_symbols": len(failed), "through": end.isoformat()}
 
